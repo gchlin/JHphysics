@@ -201,14 +201,13 @@
       </div>
     </div>
 
-    <!-- 階段 3 專屬：六步驟切面描邊與尺度演進（靠右緊緻） -->
+    <!-- 階段 3 專屬：五步驟切面描邊與尺度演進（靠右緊緻） -->
     <div id="cutawaySubBar" class="hidden glass-panel border border-cyan-500/30 rounded-xl px-3.5 py-2 w-fit max-w-full self-end flex flex-wrap items-center justify-end gap-1.5 text-xs shadow-lg">
       <button onclick="setCutawayStep(1)" id="cutaway-step-1" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-1 地表切平面</button>
       <button onclick="setCutawayStep(2)" id="cutaway-step-2" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-2 接近實際尺度</button>
       <button onclick="setCutawayStep(3)" id="cutaway-step-3" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-3 拉遠天球視角</button>
       <button onclick="setCutawayStep(4)" id="cutaway-step-4" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-4 切出天球平面</button>
       <button onclick="setCutawayStep(5)" id="cutaway-step-5" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-5 描繪半球邊線</button>
-      <button onclick="setCutawayStep(6)" id="cutaway-step-6" class="cutaway-btn px-2.5 py-1 rounded-lg border transition cursor-pointer">3-6 誇張地球尺度</button>
     </div>
 
     <!-- 階段 5 專屬：地平線下左右轉方位控制列（靠右緊緻） -->
@@ -273,13 +272,12 @@
     // 階段 2 貼近觀察者的 Zoom In 進度 (0 -> 1)
     let zoomInProgress = 0;
 
-    // 階段 3 六步驟細分進度：
+    // 階段 3 五步驟細分進度：
     // 3-1: localZoomProgress (鏡頭貼近地表 + 腳下局部小圓盤出現)
     // 3-2: isEarthTiny = true + centerAnchorProgress = 1 (地球縮為接近實際尺度微點，切面無縫收斂為過地球球心)
     // 3-3: zoomOutCutProgress (保持接近實際尺度，鏡頭拉遠顯示完整巨型天球)
     // 3-4: planeGrowProgress (將過球心平面向外延伸，完整切穿整顆天球)
     // 3-5: intersectionLineProgress (描繪平面與天球相交的亮色大圓邊線，區分上下半球)
-    // 3-6: isEarthTiny = false (切回誇張地球尺度，以球心為原點原地放大，平面不平移)
     let localZoomProgress = 0;
     let centerAnchorProgress = 0;
     let zoomOutCutProgress = 0;
@@ -310,7 +308,7 @@
     let constellationOpacity = 1;
     let constellationsEnabled = true;
 
-    // PPT 簡報筆與鍵盤左右鍵順序清單（共 16 個停靠點）
+    // PPT 簡報筆與鍵盤左右鍵順序清單（共 15 個停靠點）
     const SLIDE_SEQUENCE = [
       { stage: 1, introStep: 1, chaseStep: 0, cutawayStep: 0, earthTiny: true,  label: "stage1-constellations" },
       { stage: 1, introStep: 2, chaseStep: 0, cutawayStep: 0, earthTiny: true,  label: "stage1-stars" },
@@ -325,9 +323,8 @@
       { stage: 3, chaseStep: 3, cutawayStep: 3, earthTiny: true,  label: "stage3-3" },
       { stage: 3, chaseStep: 3, cutawayStep: 4, earthTiny: true,  label: "stage3-4" },
       { stage: 3, chaseStep: 3, cutawayStep: 5, earthTiny: true,  label: "stage3-5" },
-      { stage: 3, chaseStep: 3, cutawayStep: 6, earthTiny: false, label: "stage3-6" },
-      { stage: 4, chaseStep: 3, cutawayStep: 6, earthTiny: false, label: "stage4" },
-      { stage: 5, chaseStep: 3, cutawayStep: 6, earthTiny: false, label: "stage5" }
+      { stage: 4, chaseStep: 3, cutawayStep: 5, earthTiny: true, label: "stage4" },
+      { stage: 5, chaseStep: 3, cutawayStep: 5, earthTiny: true, label: "stage5" }
     ];
     let currentSlideIndex = 0;
 
@@ -656,15 +653,9 @@
             desc: "把過球心的平面向外延伸，完整切穿整顆天球，將空間一分為二。"
           };
         }
-        if (cutawayStep === 5) {
-          return {
-            badge: "階段 3-5 / 5",
-            desc: "描繪切平面與天球相交的亮色大圓邊線（地平圈），清楚區分地平線以上的可見天球與下方被遮蔽的半球。"
-          };
-        }
         return {
-          badge: "階段 3-6 / 5",
-          desc: "切回誇張地球尺度（以球心為原點原地放大，地平面不平移），方便看清地球自轉軸與觀察者所在緯度的幾何關係。"
+          badge: "階段 3-5 / 5",
+          desc: "描繪切平面與天球相交的亮色大圓邊線（地平圈），清楚區分地平線以上的可見天球與下方被遮蔽的半球。"
         };
       }
       if (stage === 4) {
@@ -898,15 +889,17 @@
           cutawayStep = 1;
           isEarthTiny = false;
         } else if (previousStage === 4 || previousStage === 5) {
-          cutawayStep = 6;
-          isEarthTiny = false;
+          cutawayStep = 5;
+          isEarthTiny = true;
         }
       } else if (stage === 4) {
         setChaseStep(3);
-        cutawayStep = 6;
+        cutawayStep = 5;
+        isEarthTiny = true;
       } else if (stage === 5) {
         setChaseStep(3);
-        cutawayStep = 6;
+        cutawayStep = 5;
+        isEarthTiny = true;
         if (previousStage < 4) targetSideYawOffset = currentSideYawOffset;
       }
       syncSlideIndexToCurrentState();
@@ -915,8 +908,8 @@
     }
 
     function setCutawayStep(step) {
-      cutawayStep = Math.max(1, Math.min(6, step));
-      if (cutawayStep === 1 || cutawayStep === 6) {
+      cutawayStep = Math.max(1, Math.min(5, step));
+      if (cutawayStep === 1) {
         isEarthTiny = false;
       } else {
         isEarthTiny = true;
@@ -926,7 +919,7 @@
     }
 
     function updateCutawayButtons() {
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 5; i++) {
         const btn = document.getElementById(`cutaway-step-${i}`);
         if (!btn) continue;
         btn.className = i === cutawayStep
@@ -1173,10 +1166,8 @@
           zoomOutCutProgress = 0;
         } else if (cutawayStep === 4) {
           planeGrowProgress = 0;
-        } else if (cutawayStep === 5) {
-          intersectionLineProgress = 0;
         } else {
-          earthTinyProgress = 1;
+          intersectionLineProgress = 0;
         }
       } else if (stage === 4) {
         levelProgress = 0;
@@ -1730,13 +1721,12 @@
           zoomInProgress = Math.max(0, zoomInProgress - dt * 1.6);
         }
 
-        // 階段 3 六步驟遞進控制：
+        // 階段 3 五步驟遞進控制：
         // 3-1: localZoomProgress -> 1（地表局部切平面）
         // 3-2: centerAnchorProgress -> 1（接近實際尺度，切面無縫收斂為過地球球心）
         // 3-3: zoomOutCutProgress -> 1（拉遠天球視角）
         // 3-4: planeGrowProgress -> 1（切出天球平面）
         // 3-5: intersectionLineProgress -> 1（描繪半球邊線）
-        // 3-6: earthTinyProgress -> 0（誇張地球尺度，過球心原地放大不平移）
         const targetLocalZoom = (stage >= 4 || (stage === 3 && cutawayStep >= 1)) ? 1 : 0;
         const targetCenterAnchor = (stage >= 4 || (stage === 3 && cutawayStep >= 2)) ? 1 : 0;
         const wantsZoomOut = (stage >= 4 || (stage === 3 && cutawayStep >= 3)) ? 1 : 0;
