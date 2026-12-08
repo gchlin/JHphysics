@@ -13,42 +13,16 @@
     script.dataset.goatcounter = endpoint + '/count';
     script.onload = function () {
       const total = document.getElementById('site-total-counter');
-      let counter = total;
-      let path = 'TOTAL';
-      let label = '網站累計造訪：';
-
-      if (!counter) {
-        counter = document.createElement('span');
-        counter.id = 'site-page-counter';
-        counter.setAttribute('aria-live', 'polite');
-        Object.assign(counter.style, {
-          position: 'fixed',
-          right: 'max(12px, env(safe-area-inset-right))',
-          bottom: 'max(56px, calc(env(safe-area-inset-bottom) + 44px))',
-          zIndex: '2147483647',
-          padding: '5px 10px',
-          borderRadius: '999px',
-          background: 'rgba(255, 255, 255, .95)',
-          color: '#17324d',
-          font: '600 12px/1.4 system-ui, sans-serif',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, .2)'
-        });
-        counter.hidden = true;
-        document.body.appendChild(counter);
-        path = window.goatcounter.get_data().p || window.location.pathname;
-        label = '此頁造訪：';
-      }
-
-      fetch(endpoint + '/counter/' + encodeURIComponent(path) + '.json')
+      if (!total) return;
+      fetch(endpoint + '/counter/TOTAL.json')
         .then(function (response) {
-          if (response.status === 404) return { count: '0' };
           if (!response.ok) throw new Error('Counter unavailable');
           return response.json();
         })
         .then(function (data) {
           if (!data.count) return;
-          counter.textContent = label + data.count;
-          counter.hidden = false;
+          total.textContent = '網站累計造訪：' + data.count;
+          total.hidden = false;
         })
         .catch(function () {});
     };
