@@ -240,5 +240,6 @@ async function init(){try{events=csv(SCHEDULE_CSV).map(r=>({...r,date:parse(r['�
 function onTeacherChange(teacherId){selectedTeacher=teacherId;localStorage.setItem('selectedTeacher',teacherId);selectedClass='';render()}
 document.getElementById('asOf').onchange=async e=>{const d=parse(e.target.value);viewMonth=new Date(d.getFullYear(),d.getMonth(),1,12);try{await ensurePeriods(d)}catch(error){document.querySelector('main').innerHTML=`<div class="empty">無法讀取資料：${error.message}</div>`;return}render()};document.getElementById('previous').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()-1,1,12);renderCalendar();renderEvents()};document.getElementById('next').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+1,1,12);renderCalendar();renderEvents()};document.addEventListener('DOMContentLoaded',()=>{selectedTeacher=localStorage.getItem('selectedTeacher')||'N45';document.getElementById('teacherSelect').value=selectedTeacher;init()});
 </script>
+  <script src="../assets/js/feedback-link.js"></script>
 </body>
 </html>

@@ -39,6 +39,7 @@ a:focus-visible{outline:2px solid #168599;outline-offset:3px}
 .volume-section p{font-size:13px;margin:0}
 .volume-section .table{margin:10px 0 16px}
 footer{margin-top:14px;color:var(--muted);font-size:12px}
+#site-total-counter{margin-left:12px}
 @media (max-width:700px){
   .wrap{padding:12px}
   .site-header{gap:9px;padding-bottom:8px}
