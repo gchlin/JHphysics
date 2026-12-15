@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>簡諧運動與參考圓投影 — 互動教學簡報</title>
 <meta name="description" content="以單頁互動動畫演示等速率圓周運動平行光投影與簡諧運動關係之物理教學簡報。" />
 <meta property="og:title" content="簡諧運動與參考圓投影 — 互動教學簡報" />
@@ -40,29 +40,6 @@
     display: block; width: 100%; height: 100%;
   }
 
-  .pill-btn {
-    background: var(--panel-bg);
-    border: 1px solid var(--panel-border);
-    box-shadow: var(--shadow);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 15px; font-weight: 600; color: var(--text-main);
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    backdrop-filter: blur(8px);
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .pill-btn:hover { background: #f8fafc; border-color: rgba(15, 23, 42, 0.25); }
-  .pill-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
-
-  /* Top-Right Controls */
-  .top-right-wrap {
-    position: fixed; top: 12px; right: 12px; z-index: 30;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-    transition: opacity 0.2s ease;
-  }
-  .top-right-bar {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
-  }
   .family-toast {
     position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-8px);
     z-index: 35; pointer-events: none;
@@ -97,16 +74,6 @@
     transition: all 0.15s;
   }
   .seg-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-
-  .chk-row { display: flex; gap: 6px; }
-  .chk-chip {
-    flex: 1; border: 1.5px solid #cbd5e1; background: #ffffff;
-    border-radius: 8px; padding: 7px 4px; font-size: 14.5px; font-weight: 700;
-    cursor: pointer; text-align: center; transition: all 0.15s; color: #64748b;
-  }
-  .chk-chip.on-x { border-color: #991b1b; background: #fef2f2; color: #991b1b; }
-  .chk-chip.on-v { border-color: #1e40af; background: #eff6ff; color: #1e40af; }
-  .chk-chip.on-a { border-color: #065f46; background: #ecfdf5; color: #065f46; }
 
   /* Floating Contextual Quick Bar (Checkboxes / Play / Replay / Stage 6 Protractor) */
   .context-bar {
@@ -359,29 +326,60 @@
     line-height: 1.45; font-variant-numeric: tabular-nums;
   }
 
-  /* Pure Image Mode (H key) */
-  body.pure-mode .top-right-wrap,
-  body.pure-mode .context-bar,
-  body.pure-mode .side-control-card,
-  body.pure-mode .nav-dock {
-    opacity: 0; pointer-events: none;
+  /* The drawing keeps the same bounds when the teacher opens a panel. */
+  :root { --shadow: none; --panel-bg: #fff; --accent: #075985; }
+  button { font: inherit; cursor: pointer; color: inherit; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+  body { font-family: "Microsoft JhengHei", system-ui, sans-serif; }
+  #stage-container { height: 100dvh; width: 100%; overflow: auto; overscroll-behavior: contain; }
+  canvas { touch-action: pan-y pinch-zoom; }
+  .lesson-head, .nav-dock, #pure-restore-btn { position: fixed; z-index: 32; }
+  .lesson-head { display: flex; align-items: center; gap: 10px; left: 18px; top: max(10px, env(safe-area-inset-top)); }
+  .lesson-head strong { font-size: clamp(18px, 2vw, 26px); letter-spacing: .03em; }
+  .lesson-head span { font-size: 14px; color: #475569; }
+  .nav-dock { left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: max-content; }
+  .substep-row { gap: 5px; padding: 4px; border-radius: 14px; border-color: #cbd5e1; }
+  .substep-row button, #pure-restore-btn, .panel-close {
+    font: 600 15px "Microsoft JhengHei", sans-serif; border: 0; background: #fff;
+    padding: 0 13px; min-height: 42px; border-radius: 9px; white-space: nowrap;
   }
-  #pure-restore-btn {
-    position: fixed; bottom: 12px; right: 12px; z-index: 40;
-    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  .substep-row button:hover, .substep-row [aria-expanded=true], .panel-close:hover { background: #e2e8f0; color: #0f172a; }
+  .substep-row #btnNext { background: #075985; color: white; }
+  .side-act-btn:disabled, .substep-row button:disabled { opacity: .35; cursor: default; }
+  #pure-restore-btn { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); color: #64748b; font-size: 13px; }
+  body:not(.pure-mode) #pure-restore-btn, .pure-mode :is(.lesson-head,.nav-dock,.panel,.family-toast), [hidden] { display: none !important; }
+  .panel {
+    position: fixed; z-index: 36; bottom: calc(72px + env(safe-area-inset-bottom)); right: 14px;
+    width: min(360px, calc(100% - 28px)); max-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 14px; border: 1px solid #b6c5d4;
+    background: white; border-radius: 14px; box-shadow: 0 6px 24px #0f172a14;
   }
-  body.pure-mode #pure-restore-btn {
-    opacity: 0.45; pointer-events: auto;
+  .panel-head { position: sticky; top: 0; background: white; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+  .panel p { color: #475569; font-size: 13px; line-height: 1.8; margin: 10px 0 0; }
+  .stage-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0; border: none; border-radius: 0; }
+  .stage-btn { text-align: left; padding: 8px; min-height: 40px; border-radius: 7px; font-size: 14px; font-weight: 600; }
+  .step-dots { flex-wrap: wrap; margin: 6px 0; padding: 0; }
+  .step-dot { width: 42px; height: 36px; border-radius: 6px; background: #f1f5f9; font-size: 13px; }
+  .step-dot.active { width: 42px; background: #075985; color: white; }
+  .context-bar, .side-control-card, .settings-drawer { position: static; width: 100%; max-height: none; padding: 0; border: none; box-shadow: none; backdrop-filter: none; }
+  .context-bar, .ctx-row { justify-content: flex-start; }
+  .context-bar, .side-control-card.visible { margin-bottom: 12px; }
+  .settings-drawer { display: flex; margin-top: 12px; }
+  .ctx-chip, .seg-btn { min-height: 38px; font-size: 14px; box-shadow: none; }
+  .protractor-dial { transform: none; margin: auto; }
+  @media (max-width: 640px), (max-height: 500px) {
+    .lesson-head { left: 12px; top: max(6px, env(safe-area-inset-top)); }
+    .lesson-head strong { font-size: 17px; }
+    .lesson-head span { font-size: 12px; }
+    .nav-dock { max-width: 100%; }
+    .substep-row { gap: 1px; padding: 3px; }
+    .substep-row button { min-height: 44px; padding: 0 clamp(6px, 2.3vw, 13px); font-size: 14px; }
+    .stage-btn { min-height: 44px; }
+    .panel { right: 50%; transform: translateX(50%); }
+    .lesson-head { background: #ffffffed; border-radius: 6px; }
+    .panel button:not(.ang-node) { min-height: 40px; }
   }
-  body.pure-mode #pure-restore-btn:hover { opacity: 1; }
-
-  @media (max-width: 640px) {
-    .stage-btn { padding: 5px 9px; font-size: 12px; }
-    .pill-btn { padding: 6px 11px; font-size: 13px; }
-    .ctx-chip { padding: 5px 11px; font-size: 12.5px; }
-    .nav-arrow { width: 32px; height: 32px; }
-    .side-control-card { width: 204px; padding: 8px 9px; top: 54px; left: 8px; }
-  }
+  @media (max-width: 360px) { .substep-row button { padding: 0 6px; } }
 </style>
 </head>
 <body>
@@ -391,18 +389,14 @@
 </div>
 <div class="family-toast" id="familyToast"></div>
 
-<!-- Top Right: Family Toggle + Focus Toggle + Pure Mode + Settings Drawer -->
-<div class="top-right-wrap">
-  <div class="top-right-bar">
-    <button class="pill-btn" id="btnShmPos" title="切換簡諧軌道位置：參考圓上方 / 過圓心中間 / 參考圓下方">簡諧：上方</button>
-    <button class="pill-btn" id="btnFamilyToggle" title="切換角度吸附家族：30° 倍數 / 37°·53° (快捷鍵 G)">家族：30°</button>
-    <button class="pill-btn" id="btnFocusCycle" title="切換視覺焦點（並重 / 聚焦簡諧 / 聚焦圓周）">焦點：並重</button>
-    <button class="pill-btn" id="btnPureMode" title="純圖模式 (快捷鍵 Shift+H)">純圖 (Shift+H)</button>
-    <button class="pill-btn" id="btnSettings" title="設定與進階控制">⚙</button>
-  </div>
+<header class="lesson-head"><strong id="topic"></strong><span id="stepCounter"></span></header>
+<aside id="toolsPanel" class="panel" hidden aria-label="教學控制">
+  <div class="panel-head"><strong>教學控制</strong><button class="panel-close">關閉</button></div>
+  <div class="context-bar" id="contextBar"></div>
+  <div class="side-control-card" id="sideControlCard"></div>
   <div class="settings-drawer" id="settingsDrawer">
     <div class="setting-group">
-      <div class="setting-label">簡諧軌道位置（預設：測驗上方）</div>
+      <div class="setting-label">簡諧軌道位置</div>
       <div class="seg-row">
         <button class="seg-btn active" data-shmpos="auto">預設</button>
         <button class="seg-btn" data-shmpos="top">上方</button>
@@ -411,14 +405,14 @@
       </div>
     </div>
     <div class="setting-group">
-      <div class="setting-label">第一象限與圓周吸附角度家族 (G)</div>
+      <div class="setting-label">吸附角度（G）</div>
       <div class="seg-row">
         <button class="seg-btn active" data-preset="30">30° / 60°</button>
         <button class="seg-btn" data-preset="37">37° / 53°</button>
       </div>
     </div>
     <div class="setting-group">
-      <div class="setting-label">圖層視覺焦點（降噪）</div>
+      <div class="setting-label">強調圖層</div>
       <div class="seg-row">
         <button class="seg-btn active" data-focus="both">並重</button>
         <button class="seg-btn" data-focus="shm">聚焦簡諧</button>
@@ -432,42 +426,34 @@
         <button class="seg-btn" data-protractor="1">顯示圓盤</button>
       </div>
     </div>
-    <div class="setting-group">
-      <div class="setting-label">物理量即時覆寫（階段 5、7）</div>
-      <div class="chk-row">
-        <button class="chk-chip on-x" id="setChkX">x</button>
-        <button class="chk-chip" id="setChkV">vₓ</button>
-        <button class="chk-chip" id="setChkA">aₓ</button>
-      </div>
-    </div>
   </div>
-</div>
-
-<!-- Contextual Quick Bar (Only visible on stages where live toggle/replay/angle-bar helps) -->
-<div class="context-bar" id="contextBar"></div>
-
-<!-- Compact Left-Side Floating Control Card (Practice Menus & Stage 12 Discrete Parameters) -->
-<div class="side-control-card" id="sideControlCard"></div>
-
-<!-- Bottom Dual-Layer Capsule Navigation -->
-<div class="nav-dock">
-  <div class="substep-row">
-    <button class="nav-arrow" id="btnPrev" title="上一關卡步驟 (←)">‹</button>
-    <div class="step-dots" id="stepDots"></div>
-    <div class="step-counter" id="stepCounter">1-1</div>
-    <button class="nav-arrow" id="btnNext" title="下一關卡步驟 (→)">›</button>
-  </div>
+  <p>左右鍵或 PageUp／PageDown 翻頁，空白鍵播放或暫停，R 重設，G 切換角度，Shift + H 或點空白處切換簡潔模式。上下鍵可在本章練習或逐列揭曉。</p>
+</aside>
+<aside class="panel" id="chapters" hidden aria-label="章節">
+  <div class="panel-head"><strong>章節</strong><button class="panel-close">關閉</button></div>
   <div class="stage-row" id="stageRow"></div>
-</div>
-
-<button class="pill-btn" id="pure-restore-btn">退出純圖 (Shift+H)</button>
+  <p>本章步驟</p>
+  <div class="step-dots" id="stepDots"></div>
+  <p>授課順序會略過暖身與各章末的隨機題。可在這裡選取任一步驟。</p>
+</aside>
+<nav class="nav-dock" aria-label="簡報操作">
+  <div class="substep-row">
+    <button id="btnChapters" aria-controls="chapters" aria-expanded="false">章節</button>
+    <button id="btnPrev" aria-label="上一步">上一步</button>
+    <button id="btnPlay">播放</button>
+    <button id="btnNext" aria-label="下一步">下一步</button>
+    <button id="btnSettings" aria-controls="toolsPanel" aria-expanded="false">控制</button>
+    <button id="btnPureMode" title="點空白處或 Shift + H">簡潔</button>
+  </div>
+</nav>
+<button id="pure-restore-btn">顯示控制</button>
 
 <script>
 (() => {
   'use strict';
 
   // =========================================================================
-  // 1. STORYBOARD DEFINITIONS (7 Stages, Scripted Defaults + Live Override)
+  // 1. STORYBOARD DEFINITIONS (Scripted Defaults + Live Override)
   // =========================================================================
   const STAGES = [
     { id: 0, label: '0 投影練習' },
@@ -485,33 +471,29 @@
     { id: 12, label: '12 簡諧例子' }
   ];
 
-  const STEPS = [
+  const storyboard = [
     // --- Stage 0: Vector Projection Warm-up (Projectile Bridge + Tilted Vector Drill) ---
     {
       id: '0-1', stage: 0, title: '暖身過渡：拋體運動速度的 x 投影',
       desc: '就像之前學過的拋體運動求水平分量：平行光從正上方打下，只看速度向量 v，在水平軸投出始終等長的影子 vₓ。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'projectile', projDir: 'x',
       lightArrows: true, sunlight: true, trackVisible: true, circleAlpha: 1, shmAlpha: 1
     },
     {
       id: '0-2', stage: 0, title: '暖身過渡：拋體運動速度的 y 投影',
       desc: '改將平行光從右向左照射，只看速度向量 v，在左側鉛直軸投出上下消長的影子 vᵧ（最高點為 0）。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'projectile', projDir: 'y',
       lightArrows: true, sunlight: true, trackVisible: true, circleAlpha: 1, shmAlpha: 1
     },
     {
       id: '0-3', stage: 0, title: '斜向量投影練習：出題',
-      desc: '先由平行光方向與斜向量角度判斷投影分量（先出題、不馬上顯示答案）；右上副 bar 可切換 x／y 軸或隨機出題，按下一步揭曉解答。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
+      desc: '先由平行光方向與斜向量角度判斷投影分量（先出題、不馬上顯示答案）；控制選單 可切換 x／y 軸或隨機出題，按下一步揭曉解答。',
       mode: 'drill', drillPhase: 'ask',
       lightArrows: true, sunlight: false, trackVisible: true, circleAlpha: 1, shmAlpha: 1
     },
     {
       id: '0-4', stage: 0, title: '斜向量投影練習：解答揭曉',
-      desc: '揭曉平行光陰影區、垂線與投影分量算式；可按「🎲 隨機出題」直接回到出題步驟出下一題。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
+      desc: '揭曉平行光陰影區、垂線與投影分量算式；可按「隨機出題」直接回到出題步驟出下一題。',
       mode: 'drill', drillPhase: 'reveal',
       lightArrows: true, sunlight: true, trackVisible: true, circleAlpha: 1, shmAlpha: 1
     },
@@ -520,7 +502,6 @@
     {
       id: '1-1', stage: 1, title: '摩天輪的等速率圓周運動',
       desc: '整個摩天輪骨架帶著單一圓形車廂等速率旋轉，這是最單純的等速率圓周運動。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'spin', ferris: 1, lightArrows: false, sunlight: false,
       trackY: 1.32, trackVisible: false, circleAlpha: 1, shmAlpha: 0,
       showQty: { x: false, v: false, a: false }
@@ -528,7 +509,6 @@
     {
       id: '1-2', stage: 1, title: '正上方平行光與地面影子',
       desc: '平行陽光從正上方灑下，車廂遮住光線，在地面形成左右往返的扁長方形影子（簡諧運動）。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'spin', ferris: 1, lightArrows: true, sunlight: 'ball',
       trackY: 1.32, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       showQty: { x: false, v: false, a: false }
@@ -536,7 +516,6 @@
     {
       id: '1-3', stage: 1, title: '抽象化為參考圓與過圓心水平軸',
       desc: '淡出摩天輪骨架，並將投影軸平滑上移至過圓心水平線：平行光下，幕布高低不影響影子的左右運動。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'spin', ferris: 0, lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       showQty: { x: false, v: false, a: false }
@@ -545,8 +524,7 @@
     // --- Stage 2: Position x(t) (Q1 Close-up) ---
     {
       id: '2-1', stage: 2, title: '位置推導：起點 0° 的半徑向量',
-      desc: '鏡頭拉近第一象限，質點從 0° 出發，紅箭頭代表圓周位置向量，垂直灰虛線標示光線方向。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
+      desc: '觀察第一象限，質點從 0° 出發，紅箭頭代表圓周位置向量，垂直灰虛線標示光線方向。',
       mode: 'q1', angleKey: '0', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'start'
@@ -554,7 +532,6 @@
     {
       id: '2-2', stage: 2, title: '逆時針旋轉角度 θ',
       desc: '質點逆時針轉過角度 θ，觀察半徑向量與水平軸的夾角。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'rotate'
@@ -562,7 +539,6 @@
     {
       id: '2-3', stage: 2, title: '平行光投影出位置 x = ?',
       desc: '平行光從上方打下，半徑向量遮擋光線形成陰影三角區，在水平軸上投出暗紅色的影子向量 x。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: true, sunlight: 'vec_R',
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'ask'
@@ -570,7 +546,6 @@
     {
       id: '2-4', stage: 2, title: '揭曉通式：x = +R cos θ',
       desc: '關掉黃光背景回歸清晰畫面，向右為正，保留正號寫為 x = +R cos θ。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'reveal'
@@ -578,7 +553,6 @@
     {
       id: '2-5', stage: 2, title: '第一象限步進旋轉（中角度）',
       desc: '繼續逆時針旋轉，同時觀察鮮紅半徑向量與暗紅影子向量 x 的同步縮短。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
       mode: 'q1', angleKey: 'a2', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'reveal'
@@ -586,7 +560,6 @@
     {
       id: '2-6', stage: 2, title: '抵達 90°（平衡點 x = 0）',
       desc: '旋轉至 90° 時，半徑垂直向上，水平投影縮為 0，影子剛好回到圓心平衡點。',
-      cam: { cx: 0.45, cy: -0.04, zoom: 1.65 },
       mode: 'q1', angleKey: '90', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'x', phase: 'reveal'
@@ -594,15 +567,13 @@
     {
       id: '2-7', stage: 2, title: '隨機出題：任意特殊角位置 x = ?',
       desc: '系統隨機抽取四象限或座標軸上的特殊角 θ，請先用通式 x = +R cos θ 心算結果，再按下一步揭曉解答。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1_quiz', derive: 'x', quizPhase: 'ask',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
     },
     {
       id: '2-8', stage: 2, title: '解答揭曉：位置 x(θ)',
-      desc: '投影出水平軸上的位置向量 x，並對照通式 x = +R cos θ 算出精確數值（可按右上「🎲 隨機出題」出下一題）。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
+      desc: '投影出水平軸上的位置向量 x，並對照通式 x = +R cos θ 算出精確數值（可按「隨機出題」出下一題）。',
       mode: 'q1_quiz', derive: 'x', quizPhase: 'reveal',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -612,7 +583,6 @@
     {
       id: '3-1', stage: 3, title: '速度推導：起點 0° 的切線速度',
       desc: '回到 0° 起點，切線速度垂直向上，與平行光線完全平行，此時水平投影為 0。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: '0', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'start'
@@ -620,7 +590,6 @@
     {
       id: '3-2', stage: 3, title: '旋轉 θ：利用直角互餘看出夾角 θ',
       desc: '質點轉過 θ，切線與半徑垂直（90°），配合貫穿球心的鉛直灰虛線，立刻看出切線速度與鉛直線夾角也是 θ。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'rotate'
@@ -628,7 +597,6 @@
     {
       id: '3-3', stage: 3, title: '平行光投影出水平速度 vₓ = ?',
       desc: '平行光從上方打下，切線速度箭頭遮出下方陰影區，在水平軸投出暗藍色向左的速度影子 vₓ。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: 'a1', lightArrows: true, sunlight: 'vec_v',
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'ask'
@@ -636,7 +604,6 @@
     {
       id: '3-4', stage: 3, title: '揭曉通式：vₓ = -v sin θ',
       desc: '因為水平投影指向左（負方向），且對應角 θ 的對邊，故得 vₓ = -v sin θ。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'reveal'
@@ -644,7 +611,6 @@
     {
       id: '3-5', stage: 3, title: '第一象限步進旋轉（中角度）',
       desc: '角度變大，切線越來越水平，向左的水平速度 vₓ 隨之變長。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: 'a2', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'reveal'
@@ -652,7 +618,6 @@
     {
       id: '3-6', stage: 3, title: '抵達 90°（平衡點速率最大）',
       desc: '在 90° 時切線完全水平向左，影子速度達到最大量值 vₓ = -v。',
-      cam: { cx: 0.42, cy: -0.42, zoom: 1.55 },
       mode: 'q1', angleKey: '90', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'v', phase: 'reveal'
@@ -660,7 +625,6 @@
     {
       id: '3-7', stage: 3, title: '隨機出題：任意特殊角速度 vₓ = ?',
       desc: '系統隨機抽取特殊角 θ，請先用通式 vₓ = -v sin θ 判斷方向與大小，再按下一步揭曉解答。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1_quiz', derive: 'v', quizPhase: 'ask',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -668,7 +632,6 @@
     {
       id: '3-8', stage: 3, title: '解答揭曉：水平速度 vₓ(θ)',
       desc: '顯示切線速度的垂直投影線與水平影子 vₓ，並以 vₓ = -v sin θ 算出精確結果。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1_quiz', derive: 'v', quizPhase: 'reveal',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -678,7 +641,6 @@
     {
       id: '4-1', stage: 4, title: '加速度推導：起點 0° 的向心加速度',
       desc: '回到 0° 起點，向心加速度指向圓心（水平向左），此時整支向量完全落在水平方向上。',
-      cam: { cx: 0.45, cy: -0.35, zoom: 1.65 },
       mode: 'q1', angleKey: '0', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'start'
@@ -686,7 +648,6 @@
     {
       id: '4-2', stage: 4, title: '旋轉 θ：向心加速度與半徑共線',
       desc: '質點轉過 θ，向心加速度始終指向圓心，與水平軸夾角同樣為 θ。',
-      cam: { cx: 0.45, cy: -0.35, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'rotate'
@@ -694,7 +655,6 @@
     {
       id: '4-3', stage: 4, title: '平行光投影出水平加速度 aₓ = ?',
       desc: '平行光從上方打下，向心加速度箭頭遮出下方陰影區，在水平軸投出暗綠色向左的加速度影子 aₓ。',
-      cam: { cx: 0.45, cy: -0.35, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: true, sunlight: 'vec_a',
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'ask'
@@ -702,7 +662,6 @@
     {
       id: '4-4', stage: 4, title: '揭曉通式：aₓ = -a_c cos θ',
       desc: '指向左（負方向）且為夾角 θ 的鄰邊，故得 aₓ = -a_c cos θ，與位置 x 恆反號。',
-      cam: { cx: 0.45, cy: -0.35, zoom: 1.65 },
       mode: 'q1', angleKey: 'a1', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'reveal'
@@ -710,7 +669,6 @@
     {
       id: '4-5', stage: 4, title: '第一象限步進旋轉（中角度）',
       desc: '角度變大，向心加速度的水平分量 aₓ 逐漸縮短。',
-      cam: { cx: 0.45, cy: -0.35, zoom: 1.65 },
       mode: 'q1', angleKey: 'a2', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'reveal'
@@ -718,7 +676,6 @@
     {
       id: '4-6', stage: 4, title: '抵達 90°（平衡點加速度為 0）',
       desc: '在 90° 時向心加速度垂直向下，水平投影縮為 0，平衡點合力與加速度為零。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1', angleKey: '90', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       derive: 'a', phase: 'reveal'
@@ -726,7 +683,6 @@
     {
       id: '4-7', stage: 4, title: '隨機出題：任意特殊角加速度 aₓ = ?',
       desc: '系統隨機抽取特殊角 θ，請先用通式 aₓ = -a_c cos θ 判斷方向與大小，再按下一步揭曉解答。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1_quiz', derive: 'a', quizPhase: 'ask',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -734,7 +690,6 @@
     {
       id: '4-8', stage: 4, title: '解答揭曉：水平加速度 aₓ(θ)',
       desc: '顯示向心加速度的垂直投影線與水平影子 aₓ，並以 aₓ = -a_c cos θ 算出精確結果。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'q1_quiz', derive: 'a', quizPhase: 'reveal',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -743,8 +698,7 @@
     // --- Stage 5: Full Circle Single-Quantity (θ fixed in Q1 + Vertical Dashed Line in Q3/Q4 + No +R,0,-R) ---
     {
       id: '5-1', stage: 5, title: '全圓視角：位置 x',
-      desc: '鏡頭拉遠檢視完整一圈，獨立觀察位置向量 x 與第一象限角度記號 θ 的同步變化。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
+      desc: '檢視完整一圈，獨立觀察位置向量 x 與第一象限角度記號 θ 的同步變化。',
       mode: 'spin', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       allowChk: true, singleQtyOnly: true, defaultQty: { x: true, v: false, a: false }
@@ -752,7 +706,6 @@
     {
       id: '5-2', stage: 5, title: '全圓視角：速度 vₓ',
       desc: '獨立觀察完整一圈的速度 vₓ，對照端點速度為 0、平衡點速率最大。',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'spin', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       allowChk: true, singleQtyOnly: true, defaultQty: { x: false, v: true, a: false }
@@ -760,7 +713,6 @@
     {
       id: '5-3', stage: 5, title: '全圓視角：加速度 aₓ',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'spin', lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       allowChk: true, singleQtyOnly: true, defaultQty: { x: false, v: false, a: true }
@@ -770,7 +722,6 @@
     {
       id: '6-1', stage: 6, title: '正向投影練習：出題',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'forward_drill', drillPhase: 'ask',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -778,7 +729,6 @@
     {
       id: '6-2', stage: 6, title: '正向投影練習：解答揭曉',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'forward_drill', drillPhase: 'reveal',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -788,7 +738,6 @@
     {
       id: '7-1', stage: 7, title: '角速度定義與 θ = ωt',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 1, rightStep: 0, arcLbl: 'θ',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -797,7 +746,6 @@
     {
       id: '7-2', stage: 7, title: '位置公式 x = R cos(ωt)',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 2, rightStep: 0, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -806,7 +754,6 @@
     {
       id: '7-3', stage: 7, title: '轉至 90° 解釋 v = Rω 與 vₓ',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 90, leftStep: 3, rightStep: 0, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -815,7 +762,6 @@
     {
       id: '7-4', stage: 7, title: '回到 60° 比較 v 與 vₓ 的差異',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 3, rightStep: 0, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -824,7 +770,6 @@
     {
       id: '7-5', stage: 7, title: '轉至 0° 解釋 a_c = Rω² 與 aₓ',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 0, leftStep: 4, rightStep: 0, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -833,16 +778,14 @@
     {
       id: '7-6', stage: 7, title: '回到 60° 比較 a_c 與 aₓ 的差異',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 4, rightStep: 0, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       allowChk: true, singleQtyOnly: false, defaultQty: { x: false, v: false, a: true }
     },
     {
-      id: '7-7', stage: 7, title: '推導比例 x / aₓ = -1 / ω²',
+      id: '7-7', stage: 7, title: '比較位置與加速度，得到 aₓ = −ω²x',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 4, rightStep: 1, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -851,16 +794,14 @@
     {
       id: '7-8', stage: 7, title: '推導回復力 Fₓ = -mω²x',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 4, rightStep: 2, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
       allowChk: true, singleQtyOnly: false, defaultQty: { x: false, v: false, a: false }
     },
     {
-      id: '7-9', stage: 7, title: '簡諧運動定律 F = kx 與 F⃗ = -kx⃗',
+      id: '7-9', stage: 7, title: '彈簧回復力 Fₓ = −kx',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 4, rightStep: 3, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -869,7 +810,6 @@
     {
       id: '7-10', stage: 7, title: '連結彈簧關係 ω = √(k/m) 與週期 T',
       desc: '',
-      cam: { cx: 0.04, cy: 0, zoom: 0.72 },
       mode: 'derive_eq', angleDeg: 60, leftStep: 4, rightStep: 4, arcLbl: 'ωt',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1,
@@ -878,7 +818,6 @@
     {
       id: '7-11', stage: 7, title: '上下對齊：參考圓與 F-x / a-x / v-x 關係圖',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'phase_xy',
       lightArrows: false, sunlight: false,
       trackY: 0, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -888,7 +827,6 @@
     {
       id: '8-1', stage: 8, title: '步驟一：觀察已知的簡諧位置 x',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'quiz',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -896,7 +834,6 @@
     {
       id: '8-2', stage: 8, title: '步驟二：延伸垂直灰線',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'extend_line',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -904,7 +841,6 @@
     {
       id: '8-3', stage: 8, title: '步驟三：畫出交點（可能 1 與可能 2）',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'candidates',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -912,7 +848,6 @@
     {
       id: '8-4', stage: 8, title: '步驟四：畫出簡諧運動的 vₓ',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'shm_v',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -920,7 +855,6 @@
     {
       id: '8-5', stage: 8, title: '步驟五：畫出參考圓的切線速度 v',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'circle_v',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -928,7 +862,6 @@
     {
       id: '8-6', stage: 8, title: '步驟六：畫出參考圓的水平速度 vₓ',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'circle_vx',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -936,7 +869,6 @@
     {
       id: '8-7', stage: 8, title: '步驟七：v 垂直灰線延伸至 SHM 並標記 (✓) / (✗)',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'judge',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -944,7 +876,6 @@
     {
       id: '8-8', stage: 8, title: '步驟八：拿掉錯誤的可能位置',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'eliminate',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -952,7 +883,6 @@
     {
       id: '8-9', stage: 8, title: '步驟九：不顯示 v，標出位置的幾何尺寸',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'dimensions',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -960,7 +890,6 @@
     {
       id: '8-10', stage: 8, title: '步驟十：由位置尺寸推論正確角度 θ',
       desc: '',
-      cam: { cx: 0.58, cy: 0.24, zoom: 0.90 },
       mode: 'reverse', reversePhase: 'angle',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -970,7 +899,6 @@
     {
       id: '9-1', stage: 9, title: '逆向推論練習：出題',
       desc: '',
-      cam: { cx: 0.28, cy: 0.24, zoom: 0.90 },
       mode: 'reverse_drill', drillPhase: 'ask',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -978,7 +906,6 @@
     {
       id: '9-2', stage: 9, title: '逆向推論練習：解答揭曉',
       desc: '',
-      cam: { cx: 0.28, cy: 0.24, zoom: 0.90 },
       mode: 'reverse_drill', drillPhase: 'reveal',
       lightArrows: false, sunlight: false,
       trackY: 1.38, trackVisible: true, circleAlpha: 1, shmAlpha: 1
@@ -986,9 +913,8 @@
 
     // --- Stage 10: SHM on Top + 90°-Rotated Plot Below -> Draw 1 Period -> Upright ---
     {
-      id: '10-1', stage: 10, title: '10-1 上方 SHM (x) 與旋轉 90° 的 x-t 座標',
+      id: '10-1', stage: 10, title: '10-1 上方簡諧運動 (x) 與旋轉 90° 的 x-t 座標',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'wave', waveQty: 'x', wavePhase: 'setup', waveUprightTarget: 0,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: true, v: false, a: false }
@@ -996,7 +922,6 @@
     {
       id: '10-2', stage: 10, title: '10-2 畫一週期 x-t 圖形',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'wave', waveQty: 'x', wavePhase: 'draw', waveUprightTarget: 0,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: true, v: false, a: false }
@@ -1004,55 +929,48 @@
     {
       id: '10-3', stage: 10, title: '10-3 把 x-t 圖轉正',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'wave', waveQty: 'x', wavePhase: 'upright', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: true, v: false, a: false }
     },
     {
-      id: '10-4', stage: 10, title: '10-4 上方 SHM (vₓ) 與旋轉 90° 的 vₓ-t 座標',
+      id: '10-4', stage: 10, title: '10-4 上方簡諧運動 (vₓ) 與直立的 vₓ-t 座標',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
-      mode: 'wave', waveQty: 'v', wavePhase: 'setup', waveUprightTarget: 0,
+      mode: 'wave', waveQty: 'v', wavePhase: 'setup', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: true, a: false }
     },
     {
       id: '10-5', stage: 10, title: '10-5 畫一週期 vₓ-t 圖形',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
-      mode: 'wave', waveQty: 'v', wavePhase: 'draw', waveUprightTarget: 0,
+      mode: 'wave', waveQty: 'v', wavePhase: 'draw', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: true, a: false }
     },
     {
-      id: '10-6', stage: 10, title: '10-6 把 vₓ-t 圖轉正',
+      id: '10-6', stage: 10, title: '10-6 檢視完整 vₓ-t 圖',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'wave', waveQty: 'v', wavePhase: 'upright', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: true, a: false }
     },
     {
-      id: '10-7', stage: 10, title: '10-7 上方 SHM (aₓ) 與旋轉 90° 的 aₓ-t 座標',
+      id: '10-7', stage: 10, title: '10-7 上方簡諧運動 (aₓ) 與直立的 aₓ-t 座標',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
-      mode: 'wave', waveQty: 'a', wavePhase: 'setup', waveUprightTarget: 0,
+      mode: 'wave', waveQty: 'a', wavePhase: 'setup', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: false, a: true }
     },
     {
       id: '10-8', stage: 10, title: '10-8 畫一週期 aₓ-t 圖形',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
-      mode: 'wave', waveQty: 'a', wavePhase: 'draw', waveUprightTarget: 0,
+      mode: 'wave', waveQty: 'a', wavePhase: 'draw', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: false, a: true }
     },
     {
-      id: '10-9', stage: 10, title: '10-9 把 aₓ-t 圖轉正',
+      id: '10-9', stage: 10, title: '10-9 檢視完整 aₓ-t 圖',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'wave', waveQty: 'a', wavePhase: 'upright', waveUprightTarget: 1,
       lightArrows: false, sunlight: false, circleAlpha: 1, shmAlpha: 1,
       defaultQty: { x: false, v: false, a: true }
@@ -1062,14 +980,12 @@
     {
       id: '11-1', stage: 11, title: '11-1 物理量整理：半週期表格互動揭曉',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'summary', summaryPhase: 'table',
       lightArrows: false, sunlight: false, circleAlpha: 0, shmAlpha: 1
     },
     {
       id: '11-2', stage: 11, title: '11-2 物理量整理：三張圖同看與區段播放',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'summary', summaryPhase: 'triple_interactive',
       lightArrows: false, sunlight: false, circleAlpha: 0, shmAlpha: 1
     },
@@ -1078,25 +994,21 @@
     {
       id: '12-1', stage: 12, title: '12-1 簡諧例子：彈簧振子',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'examples', exType: 'spring'
     },
     {
       id: '12-2', stage: 12, title: '12-2 簡諧例子：繩波介質震盪',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'examples', exType: 'rope'
     },
     {
       id: '12-3', stage: 12, title: '12-3 簡諧例子：水面小幅度震盪',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'examples', exType: 'water'
     },
     {
       id: '12-4', stage: 12, title: '12-4 簡諧例子：單擺（小角度）',
       desc: '',
-      cam: { cx: 0, cy: 0, zoom: 1.0 },
       mode: 'examples', exType: 'pendulum'
     }
   ];
@@ -1104,6 +1016,21 @@
   // =========================================================================
   // 2. APPLICATION STATE (Single Unified Animation State Machine)
   // =========================================================================
+  const chapterOrder = [0, 1, 2, 3, 4, 5, 7, 10, 11, 6, 8, 9, 12];
+  const STEPS = chapterOrder.flatMap(stage => storyboard.filter(s => s.stage === stage));
+  const guided = STEPS.filter(s => s.mode !== 'q1_quiz' && !['10-4', '10-6', '10-7', '10-9'].includes(s.id));
+  function adjacentStep(direction) {
+    const current = STEPS[state.stepIndex];
+    let i = state.stepIndex + direction;
+    while (STEPS[i]) {
+      const candidate = STEPS[i];
+      if (guided.includes(candidate) ||
+          (current.mode === 'q1_quiz' && candidate.mode === 'q1_quiz' && candidate.stage === current.stage)) return i;
+      i += direction;
+    }
+    return -1;
+  }
+
   function createBlankTableHalf() {
     return [
       [false, false, false],
@@ -1118,7 +1045,6 @@
     focusMode: 'both',     // 'both' | 'shm' | 'circle'
     qty: { x: true, v: false, a: false },
     paused: false,
-    settingsOpen: false,
     pureMode: false,
 
     // Stage 0 Projectile Bridge & Tilted Vector Projection Drill
@@ -1173,7 +1099,6 @@
     tweenDur: 0.55,
 
     // Smooth visual interpolations (instant snap when stepping backward)
-    cam: { cx: 0, cy: 0, zoom: 1.0 },
     ferrisAlpha: 1,
     trackY: 1.32,
     waveUpright: 0,        // 0 = 90° rotated (t down, val right), 1 = upright (t right, val up)
@@ -1227,11 +1152,20 @@
   const canvas = document.getElementById('mainCanvas');
   const ctx = canvas.getContext('2d');
 
+  let dirty = true;
+  function invalidate() { dirty = true; }
   function resizeCanvas() {
+    invalidate();
     const rect = canvas.parentElement.getBoundingClientRect();
-    const w = Math.max(320, Math.floor(rect.width || window.innerWidth || 800));
-    const h = Math.max(240, Math.floor(rect.height || window.innerHeight || 600));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const landscape = rect.width > rect.height && rect.height < 620;
+    const visibleH = Math.floor(rect.height) - (landscape ? 40 : 0);
+    const scale = landscape ? visibleH / 620 : 1;
+    const w = Math.max(320, Math.round(rect.width / scale));
+    const mode = STEPS[state.stepIndex].mode;
+    const needsSpace = ['forward_drill', 'reverse_drill'].includes(mode);
+    const h = Math.max(w < 800 ? (needsSpace ? 800 : 640) : 620, Math.round(visibleH / scale));
+    canvas.style.height = Math.round(h * scale) + 'px';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5) * scale;
     state.w = w; state.h = h; state.dpr = dpr;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
@@ -1272,7 +1206,7 @@
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,0.92)';
     ctx.lineWidth = 4.5;
-    ctx.strokeText(text, x, y);
+    if (color !== '#ffffff') ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
     ctx.restore();
@@ -1532,38 +1466,14 @@
     return { text: String(key), italic: false };
   }
 
-  function getRightOfCircleFormulaPos(ox, oy, R, boxW, boxH, extraRightGap = 0) {
-    const W = state.w, H = state.h;
-    const minRightClear = ox + R + Math.max(26, R * 0.16) + extraRightGap;
-    const axisRightClear = ox + R * 1.24 + 14 + extraRightGap;
-
-    if (W - minRightClear >= boxW + 18) {
-      let leftX = axisRightClear;
-      if (leftX + boxW > W - 18) {
-        leftX = Math.max(minRightClear, W - 18 - boxW);
-      }
-      const overlapsTrackY = leftX < ox + R * 1.24 + 8;
-      let cy = overlapsTrackY ? oy - Math.max(54, boxH * 0.65) : oy - Math.min(28, R * 0.10);
-      cy = Math.max(68 + boxH / 2, Math.min(H - 112 - boxH / 2, cy));
-      return { cx: leftX + boxW / 2, cy };
-    }
-    return {
-      cx: Math.max(boxW / 2 + 12, Math.min(W - boxW / 2 - 12, ox)),
-      cy: Math.min(H - 116 - boxH / 2, oy + R + boxH * 0.72 + 16)
-    };
-  }
-
-  /**
-   * Draws a crisp formula box supporting stacked fractions, radicals, subscripts, and superscripts.
-   * When pos is { ox, oy, R, extraRightGap }, automatically anchors cleanly to the right of the circle.
-   */
-  function drawFormulaBanner(posOrCx, cyOpt, lhsBase, lhsSub, rhsTokens, color, fontSize) {
+  function drawFormulaBanner(lhsBase, lhsSub, rhsTokens, color, fontSize) {
     ctx.save();
-    let size = fontSize ?? (state.w < 740 ? 24 : 32);
+    let size = fontSize ?? (state.w < 800 ? 27 : 38);
     const items = [
       { text: lhsBase, sub: lhsSub, italic: true },
       { text: ' = ', italic: false },
-      ...rhsTokens
+      ...rhsTokens.map(token => token.text && /(?:37|53|127|143|217|233|307|323)° =/.test(token.text)
+        ? { ...token, text: token.text.replace('° =', '° ≈') } : token)
     ];
 
     let m, padX, padY, boxW, boxH;
@@ -1576,18 +1486,8 @@
     };
     recalc(size);
 
-    let cx, cy;
-    if (typeof posOrCx === 'object' && posOrCx !== null) {
-      const availRight = state.w - (posOrCx.ox + posOrCx.R * 1.24 + 14 + (posOrCx.extraRightGap || 0)) - 16;
-      while (size > 18.5 && availRight > 200 && boxW > availRight) {
-        size -= 1.5;
-        recalc(size);
-      }
-      const p = getRightOfCircleFormulaPos(posOrCx.ox, posOrCx.oy, posOrCx.R, boxW, boxH, posOrCx.extraRightGap || 0);
-      cx = p.cx; cy = p.cy;
-    } else {
-      cx = posOrCx; cy = cyOpt;
-    }
+    const { noteWidth, noteX: cx, noteY: cy } = circleLayout(STEPS[state.stepIndex]);
+    while (size > 16 && boxW > noteWidth) recalc(--size);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
     ctx.strokeStyle = color;
@@ -1708,7 +1608,7 @@
       return (step && step.trackY > 0.5) ? 'bottom' : 'mid';
     }
     if (state.shmPosOverride) return state.shmPosOverride;
-    if (step.mode === 'q1_quiz' || step.mode === 'forward_drill' || step.mode === 'reverse_drill') return 'top';
+    if (step.mode === 'forward_drill' || step.mode === 'reverse_drill') return 'top';
     if (step.mode === 'reverse') return 'bottom';
     return 'mid';
   }
@@ -1719,28 +1619,20 @@
     return pos === 'top' ? -1.32 : (pos === 'bottom' ? 1.32 : 0);
   }
 
-  function getEffectiveCam(step) {
-    if (!supportsShmPosToggle(step)) return step.cam;
-    const pos = getEffectiveShmPos(step);
-    if (step.mode === 'reverse') {
-      if (pos === 'top') return { cx: 0.52, cy: -0.25, zoom: 0.86 };
-      if (pos === 'mid') return { cx: 0.58, cy: 0, zoom: 0.90 };
-      return { cx: 0.58, cy: 0.24, zoom: 0.90 };
-    }
-    if (step.mode === 'forward_drill' || step.mode === 'reverse_drill') {
-      if (pos === 'top') return { cx: 0.18, cy: -0.25, zoom: 0.86 };
-      if (pos === 'mid') return { cx: 0.22, cy: 0, zoom: 0.90 };
-      return { cx: 0.22, cy: 0.24, zoom: 0.88 };
-    }
-    if (step.mode === 'q1_quiz') {
-      if (pos === 'top') return { cx: 0.04, cy: -0.25, zoom: 0.86 };
-      if (pos === 'mid') return { cx: 0, cy: 0, zoom: 1.0 };
-      return { cx: 0.04, cy: 0.22, zoom: 0.88 };
-    }
-    // spin (1-3, 5-1..5-3)
-    if (pos === 'top') return { cx: 0, cy: -0.25, zoom: 0.86 };
-    if (pos === 'mid') return { cx: 0, cy: 0, zoom: 1.0 };
-    return { cx: 0, cy: 0.24, zoom: 0.88 };
+  function circleLayout(step) {
+    const { w, h } = state;
+    const stacked = w < 800;
+    const drill = ['forward_drill', 'reverse_drill'].includes(step.mode);
+    const reverse = step.mode === 'reverse';
+    const ox = stacked || reverse ? w / 2 : w * .33;
+    const oy = stacked && !reverse ? Math.min(h * .37, 290) : (h - 18) / 2;
+    // Leave room for the tip of the tangent, its label, and the answer area.
+    const R = Math.min(stacked ? (w - 48) / 2.65 : w * .207,
+      (oy - (drill || reverse ? 130 : 72)) / 1.32,
+      (h - oy - (reverse || drill ? 164 : 92)) / 1.32);
+    return { ox, oy, R, stacked, noteX: stacked ? w / 2 : w * .804,
+      noteY: stacked ? oy + 1.32 * R + (drill ? 102 : 60) : oy,
+      noteWidth: stacked ? w - 28 : w * .36 };
   }
 
   // Returns +1 (below track, Q3/Q4 side) or -1 (above track, Q1/Q2 side) to prevent occlusion
@@ -1994,7 +1886,7 @@
       drawVectorArrow(ox, trackY, bx, trackY, COLORS.R_dark, 4.5, 13);
       if (Math.abs(bx - ox) > 16) {
         const lx = (ox + bx) / 2;
-        const ly = multi ? trackY + 32 : trackY + singleSide * 26;
+        const ly = multi ? trackY + (showA ? 55 : 32) : trackY + singleSide * 26;
         drawMathSymbol(lx, ly, 'x', { color: COLORS.R_dark, size: 22 });
       }
     }
@@ -2028,11 +1920,7 @@
   // =========================================================================
   function renderMainStages(step) {
     const W = state.w, H = state.h;
-    const baseR = Math.min(W, H) * 0.255;
-    const R = baseR * state.cam.zoom;
-    const ox = W * 0.5 - state.cam.cx * R;
-    const oy = H * 0.47 - state.cam.cy * R;
-
+    const { ox, oy, R } = circleLayout(step);
     const theta = state.theta;
     const px = ox + R * Math.cos(theta);
     const py = oy - R * Math.sin(theta);
@@ -2062,7 +1950,7 @@
 
     // 2. Top Parallel Light Arrows (ONLY drawn when yellow sunlight background is active!)
     if (step.sunlight && step.lightArrows) {
-      const arrowY = Math.max(18, Math.min(54, oy - R - 56));
+      const arrowY = Math.max(48, Math.min(64, oy - R - 56));
       drawParallelLightArrowsTop(ox, R, arrowY);
     }
 
@@ -2102,13 +1990,13 @@
     if (alphas.circle > 0.01) {
       ctx.save();
       ctx.globalAlpha = alphas.circle;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.54)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(ox, oy, R, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.22, oy); ctx.lineTo(ox + R * 1.22, oy);
@@ -2134,7 +2022,7 @@
       ctx.save();
       ctx.globalAlpha = alphas.shm;
       ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.15, trackScreenY);
       ctx.lineTo(ox + R * 1.15, trackScreenY);
@@ -2232,312 +2120,54 @@
         }
       }
 
-      // Stage 6: Step-by-step Formula Derivation Panels (Left & Right of Reference Circle)
+      // Keep the projection rule in view throughout a full revolution.
+      if (step.stage === 5) {
+        if (state.qty.x) drawFormulaBanner('x', '', [{ text: 'R cos θ', italic: true }], COLORS.R_dark);
+        if (state.qty.v) drawFormulaBanner('v', 'x', [{ text: '−v sin θ', italic: true }], COLORS.v_dark);
+        if (state.qty.a) drawFormulaBanner('a', 'x', [{ text: '−a', sub: 'c', italic: true }, {text: ' cos θ', italic: true}], COLORS.a_dark);
+      }
+
       if (step.mode === 'derive_eq') {
-        renderStage6DerivePanels(step, ox, oy, R);
+        renderDerivation(step);
       }
     }
 
-    // Persistent Left-Side Goal Labels (1-3 through Stage 6 only; hidden in Formula Derivation & later stages)
-    if (step.stage >= 1 && step.id !== '1-1' && step.id !== '1-2' && step.stage <= 6 && step.mode !== 'derive_eq') {
-      drawLeftGoalLabels(step, ox, oy, R);
+    // Keep the role of the reference circle explicit during the introduction.
+    if (step.id === '1-3') {
+      const { noteX, noteY } = circleLayout(step);
+      drawHaloText('簡諧運動', noteX, noteY - 18, '700 26px sans-serif', COLORS.ink);
+      drawHaloText('參考圓的水平投影', noteX, noteY + 22, '600 21px sans-serif', '#475569');
     }
   }
 
-  function drawLeftGoalLabels(step, ox, oy, R) {
-    const W = state.w, H = state.h;
-    const isNarrow = W < 820;
-    let fontSize = isNarrow ? 14 : 18.5;
-    const line1 = '一維簡諧運動（研究目標）';
-    const line2 = '參考圓運動（輔助思考）';
-    const symW = 24;
-    const symGap = 10;
-    const padX = isNarrow ? 6 : 10;
-    const padY = isNarrow ? 6 : 8;
-    const clearRight = ox - R * 1.24 - 18;
-
-    ctx.save();
-    let font, textW, boxW, rowH, boxH;
-    const calcGoalLayout = (sz) => {
-      font = `700 ${sz}px -apple-system, "Segoe UI", "Noto Sans TC", sans-serif`;
-      ctx.font = font;
-      textW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
-      boxW = textW + padX * 2 + symW + symGap;
-      rowH = Math.round(sz * 1.55);
-      boxH = rowH * 2 + padY * 2;
-    };
-    calcGoalLayout(fontSize);
-    while (fontSize > 13.5 && clearRight < boxW + 14) {
-      fontSize -= 0.5;
-      calcGoalLayout(fontSize);
-    }
-
-    // Strictly use step 2-7 left-of-circle position; if it does not fit even after shrinking, omit it
-    if (clearRight < boxW + 14) {
-      ctx.restore();
-      return;
-    }
-    const bx = Math.max(16, clearRight - boxW);
-    const by = Math.max(66, Math.min(H - boxH - 142, oy - boxH / 2));
-
-    const rows = [
-      { kind: 'line', text: line1, color: '#0f172a', y: by + padY + rowH * 0.5 },
-      { kind: 'circle', text: line2, color: '#0369a1', y: by + padY + rowH * 1.5 }
+  // Keep the current inference together, with its prerequisite immediately above.
+  function renderDerivation(step) {
+    const { noteX, noteY, noteWidth, stacked } = circleLayout(step);
+    const x = ['x = R cos(ωt)', COLORS.R_dark];
+    const a = ['aₓ = −Rω² cos(ωt)', COLORS.a_dark];
+    const restoring = ['Fₓ = −mω²x', COLORS.ink];
+    const groups = [
+      [['ω = Δθ / Δt'], ['θ₀ = 0'], ['θ = ωt']],
+      [['θ = ωt'], ['x = R cos θ', COLORS.R_dark], x],
+      [['v = Rω'], ['vₓ = −v sin θ', COLORS.v_dark], ['vₓ = −Rω sin(ωt)', COLORS.v_dark]],
+      [['a_c = Rω²'], ['aₓ = −a_c cos θ', COLORS.a_dark], a],
+      [x, a, ['aₓ = −ω²x']],
+      [['aₓ = −ω²x', COLORS.a_dark], ['Fₓ = maₓ'], restoring],
+      [restoring, ['k = mω²'], ['Fₓ = −kx', COLORS.R_dark]],
+      [['k = mω²'], ['ω = √(k/m)'], ['T = 2π √(m/k)', '#075985']]
     ];
-    for (const r of rows) {
-      const symX = bx + padX + symW / 2;
-      if (r.kind === 'line') {
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = 'butt';
-        ctx.setLineDash([4.5, 2.5]);
-        ctx.beginPath();
-        ctx.moveTo(bx + padX, r.y);
-        ctx.lineTo(bx + padX + symW, r.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      } else {
-        ctx.strokeStyle = '#0284c7';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(symX, r.y, 6, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.font = font;
-      ctx.fillStyle = r.color;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(r.text, bx + padX + symW + symGap, r.y);
-    }
-    ctx.restore();
-  }
-
-  function renderStage6DerivePanels(step, ox, oy, R) {
-    const W = state.w, H = state.h;
-    const isNarrow = W < 960;
-    let fSize = isNarrow ? 16.5 : Math.min(26, Math.max(20, Math.round(W * 0.020)));
-    const leftCount = step.leftStep || 0;
-    const rightCount = step.rightStep || 0;
-
-    const allLeftGroups = [
-      // Group 1 (6-1): ω definition -> θ = ωt
-      [
-        {
-          color: '#0369a1',
-          tokens: [
-            { text: 'ω', italic: true },
-            { text: ' = ', italic: false },
-            { frac: { num: [{ text: 'Δθ', italic: true }], den: [{ text: 'Δt', italic: true }] } },
-            { text: ' = ', italic: false },
-            { frac: { num: [{ text: 'θ − θ', italic: true }, { sub: '0', text: '', italic: false }], den: [{ text: 't − t', italic: true }, { sub: '0', text: '', italic: false }] } }
-          ]
-        },
-        {
-          color: '#0369a1',
-          tokens: [
-            { text: 'θ', italic: true, sub: '0' },
-            { text: ' = 0,  ', italic: false },
-            { text: 't', italic: true, sub: '0' },
-            { text: ' = 0   ⇒   ', italic: false },
-            { text: 'θ', italic: true },
-            { text: ' = ', italic: false },
-            { text: 'ωt', italic: true }
-          ]
-        }
-      ],
-      // Group 2 (6-2): x = +R cos θ = R cos(ωt)
-      [
-        {
-          color: COLORS.R_dark,
-          tokens: [
-            { text: 'x', italic: true },
-            { text: ' = +', italic: false },
-            { text: 'R', italic: true },
-            { text: ' cos ', italic: false },
-            { text: 'θ', italic: true },
-            { text: ' = ', italic: false },
-            { text: 'R', italic: true },
-            { text: ' cos(', italic: false },
-            { text: 'ωt', italic: true },
-            { text: ')', italic: false }
-          ]
-        }
-      ],
-      // Group 3 (6-3, 6-4): v = Rω ⇒ vx = -v sin θ = -Rω sin(ωt)
-      [
-        {
-          color: COLORS.v_dark,
-          tokens: [
-            { text: 'v', italic: true },
-            { text: ' = ', italic: false },
-            { text: 'Rω', italic: true },
-            { text: '  ⇒  ', italic: false },
-            { text: 'v', sub: 'x', italic: true },
-            { text: ' = -', italic: false },
-            { text: 'v', italic: true },
-            { text: ' sin ', italic: false },
-            { text: 'θ', italic: true },
-            { text: ' = -', italic: false },
-            { text: 'Rω', italic: true },
-            { text: ' sin(', italic: false },
-            { text: 'ωt', italic: true },
-            { text: ')', italic: false }
-          ]
-        }
-      ],
-      // Group 4 (6-5+): ac = Rω² ⇒ ax = -ac cos θ = -Rω² cos(ωt)
-      [
-        {
-          color: COLORS.a_dark,
-          tokens: [
-            { text: 'a', sub: 'c', italic: true },
-            { text: ' = ', italic: false },
-            { text: 'Rω', italic: true, sup: '2' },
-            { text: '  ⇒  ', italic: false },
-            { text: 'a', sub: 'x', italic: true },
-            { text: ' = -', italic: false },
-            { text: 'a', sub: 'c', italic: true },
-            { text: ' cos ', italic: false },
-            { text: 'θ', italic: true },
-            { text: ' = -', italic: false },
-            { text: 'Rω', italic: true, sup: '2' },
-            { text: ' cos(', italic: false },
-            { text: 'ωt', italic: true },
-            { text: ')', italic: false }
-          ]
-        }
-      ]
-    ];
-
-    const allRightLines = [
-      // Right Line 1 (6-7): x / ax
-      {
-        color: COLORS.ink,
-        tokens: [
-          { frac: { num: [{ text: 'x', italic: true }], den: [{ text: 'a', sub: 'x', italic: true }] } },
-          { text: ' = ', italic: false },
-          { frac: {
-            num: [{ text: 'R', italic: true }, { text: ' cos(', italic: false }, { text: 'ωt', italic: true }, { text: ')', italic: false }],
-            den: [{ text: '-', italic: false }, { text: 'Rω', italic: true, sup: '2' }, { text: ' cos(', italic: false }, { text: 'ωt', italic: true }, { text: ')', italic: false }]
-          } },
-          { text: ' = -', italic: false },
-          { frac: { num: [{ text: '1', italic: false }], den: [{ text: 'ω', italic: true, sup: '2' }] } }
-        ]
-      },
-      // Right Line 2 (6-8): ax = -ω²x ⇒ Fx = ma_x = -mω²x
-      {
-        color: COLORS.ink,
-        tokens: [
-          { text: 'a', sub: 'x', italic: true },
-          { text: ' = -', italic: false },
-          { text: 'ω', italic: true, sup: '2' },
-          { text: 'x', italic: true },
-          { text: '  ⇒  ', italic: false },
-          { text: 'F', sub: 'x', italic: true },
-          { text: ' = ', italic: false },
-          { text: 'ma', italic: true },
-          { sub: 'x', text: '', italic: true },
-          { text: ' = -', italic: false },
-          { text: 'mω', italic: true, sup: '2' },
-          { text: 'x', italic: true }
-        ]
-      },
-      // Right Line 3 (6-9): k = mω² ⇒ F = kx, F⃗ = -kx⃗
-      {
-        color: '#991b1b',
-        tokens: [
-          { text: 'k', italic: true },
-          { text: ' = ', italic: false },
-          { text: 'mω', italic: true, sup: '2' },
-          { text: '  ⇒  ', italic: false },
-          { text: 'F', italic: true },
-          { text: ' = ', italic: false },
-          { text: 'kx', italic: true },
-          { text: ',   ', italic: false },
-          { text: 'F', vec: true, italic: true },
-          { text: ' = -', italic: false },
-          { text: 'k', italic: true },
-          { text: 'x', vec: true, italic: true }
-        ]
-      },
-      // Right Line 4 (7-10): ω = √(k/m) & T = 2π/ω = 2π√(m/k)
-      {
-        color: '#0369a1',
-        tokens: [
-          { text: 'ω', italic: true },
-          { text: ' = ', italic: false },
-          { sqrt: [{ frac: { num: [{ text: 'k', italic: true }], den: [{ text: 'm', italic: true }] } }] }
-        ]
-      },
-      {
-        color: '#0369a1',
-        tokens: [
-          { text: 'T', italic: true },
-          { text: ' = ', italic: false },
-          { frac: { num: [{ text: '2π', italic: true }], den: [{ text: 'ω', italic: true }] } },
-          { text: ' = 2π', italic: false },
-          { sqrt: [{ frac: { num: [{ text: 'm', italic: true }], den: [{ text: 'k', italic: true }] } }] }
-        ]
-      }
-    ];
-
-    const leftLines = allLeftGroups.slice(0, leftCount).flat();
-    const rightSliceCount = rightCount >= 4 ? 5 : rightCount;
-    const rightLines = allRightLines.slice(0, rightSliceCount);
-
-    const padX = isNarrow ? 8 : 12;
-    const padY = isNarrow ? 8 : 10;
-    const rowGap = isNarrow ? 10 : 12;
-
-    if (!isNarrow) {
-      const availLeft = (ox - R * 1.24 - 14) - 14;
-      const availRight = W - (ox + R * 1.24 + 14) - 14;
-      const maxH = H - 172;
-      const fitsWidthAndHeight = (lines, availW, sz) => {
-        if (lines.length === 0) return true;
-        const lm = lines.map(l => measureMathTokens(l.tokens, sz));
-        const maxW = Math.max(...lm.map(m => m.width)) + padX * 2;
-        const totalH = lm.reduce((s, m) => s + m.height, 0) + rowGap * (lines.length - 1) + padY * 2;
-        return maxW <= availW && totalH <= maxH;
-      };
-      while (fSize > 16 && (!fitsWidthAndHeight(leftLines, availLeft, fSize) || !fitsWidthAndHeight(rightLines, availRight, fSize))) {
-        fSize -= 0.5;
-      }
-    }
-
-    const drawCard = (lines, anchorX, anchorY, alignSide) => {
-      if (lines.length === 0) return;
-      const lineMetrics = lines.map(l => measureMathTokens(l.tokens, fSize));
-      const maxW = Math.max(...lineMetrics.map(m => m.width));
-      const totalH = lineMetrics.reduce((s, m) => s + m.height, 0) + rowGap * (lines.length - 1);
-      const boxW = maxW + padX * 2;
-      const boxH = totalH + padY * 2;
-
-      let bx;
-      if (alignSide === 'left') {
-        bx = Math.max(10, anchorX - boxW);
-      } else {
-        bx = Math.min(W - boxW - 10, anchorX);
-      }
-      const by = Math.max(62, Math.min(H - boxH - 108, anchorY - boxH / 2));
-
-      ctx.save();
-      let curY = by + padY;
-      lines.forEach((l, i) => {
-        const lm = lineMetrics[i];
-        drawMathTokens(bx + padX, curY + lm.top, l.tokens, { size: fSize, color: l.color, align: 'left', halo: true });
-        curY += lm.height + rowGap;
+    const lines = groups[step.rightStep ? 3 + step.rightStep : step.leftStep - 1];
+    const gap = stacked ? 43 : Math.min(78, state.h * .095);
+    lines.forEach(([label, color], i) => {
+      const size = Math.min(stacked ? 25 : 38, noteWidth / 8.9) * (i === 2 ? 1.08 : .92);
+      const tokens = label.split(/(a_c|[Fav]ₓ|θ₀)/).filter(Boolean).map(part => {
+        if (part === 'a_c') return { text: 'a', sub: 'c', italic: true };
+        if (part.endsWith('ₓ') || part === 'θ₀') return { text: part[0], sub: part === 'θ₀' ? '0' : 'x', italic: true };
+        return { text: part, italic: true };
       });
-      ctx.restore();
-    };
-
-    if (!isNarrow) {
-      drawCard(leftLines, ox - R * 1.24 - 14, oy, 'left');
-      drawCard(rightLines, ox + R * 1.24 + 14, oy, 'right');
-    } else {
-      drawCard(leftLines, 12, Math.max(160, oy), 'right');
-      drawCard(rightLines, W - 12, Math.max(160, oy), 'left');
-    }
+      drawMathTokens(noteX, noteY + (i - (stacked ? 0 : 1)) * gap, tokens,
+        { size, color: color || '#334155', align: 'center', halo: true });
+    });
   }
 
   function renderQ1Derivation(step, ox, oy, R, px, py, vTipX, vTipY, aTipX, aTipY, theta, trackY, alphas) {
@@ -2586,9 +2216,9 @@
         }
       }
       if (isAsk) {
-        drawFormulaBanner({ ox, oy, R }, null, 'x', '', [{ text: '?', italic: false }], COLORS.R_dark);
+        drawFormulaBanner('x', '', [{ text: '?', italic: false }], COLORS.R_dark);
       } else if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'x', '', [
+        drawFormulaBanner('x', '', [
           { text: '+R', italic: true }, { text: ' cos ', italic: false }, { text: 'θ', italic: true }
         ], COLORS.R_dark);
       }
@@ -2625,9 +2255,9 @@
         }
       }
       if (isAsk) {
-        drawFormulaBanner({ ox, oy, R }, null, 'v', 'x', [{ text: '?', italic: false }], COLORS.v_dark);
+        drawFormulaBanner('v', 'x', [{ text: '?', italic: false }], COLORS.v_dark);
       } else if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'v', 'x', [
+        drawFormulaBanner('v', 'x', [
           { text: '-v', italic: true }, { text: ' sin ', italic: false }, { text: 'θ', italic: true }
         ], COLORS.v_dark);
       }
@@ -2660,9 +2290,9 @@
         }
       }
       if (isAsk) {
-        drawFormulaBanner({ ox, oy, R }, null, 'a', 'x', [{ text: '?', italic: false }], COLORS.a_dark);
+        drawFormulaBanner('a', 'x', [{ text: '?', italic: false }], COLORS.a_dark);
       } else if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'a', 'x', [
+        drawFormulaBanner('a', 'x', [
           { text: '-a', sub: 'c', italic: true }, { text: ' cos ', italic: false }, { text: 'θ', italic: true }
         ], COLORS.a_dark);
       }
@@ -2754,7 +2384,6 @@
     const alphaX = d <= 90 ? d : (d <= 180 ? 180 - d : (d <= 270 ? d - 180 : 360 - d));
     const absCosKey = { 30: 'sqrt3_2', 37: '4_5', 45: 'sqrt2_2', 53: '3_5', 60: '1_2' };
     const absSinKey = { 30: '1_2', 37: '3_5', 45: 'sqrt2_2', 53: '4_5', 60: 'sqrt3_2' };
-    const isGeneralized = d > 90;
 
     if (derive === 'x') {
       if (d === 0) return [{ text: '+R', italic: true }, { text: ' cos 0° = ', italic: false }, { text: '+R', italic: true }];
@@ -2763,9 +2392,6 @@
       const sign = Math.cos(rad) >= 0 ? '+' : '-';
       const fracTk = makeTrigFracToken(absCosKey[alphaX] ?? Math.abs(Math.cos(rad)).toFixed(2));
       const res = [{ text: '+R', italic: true }, { text: ` cos ${d}° = `, italic: false }];
-      if (isGeneralized) {
-        res.push({ text: `${sign}R`, italic: true }, { text: ` cos ${alphaX}° = `, italic: false });
-      }
       res.push({ text: sign, italic: false }, fracTk, { text: ' ', italic: false }, { text: 'R', italic: true });
       return res;
     } else if (derive === 'v') {
@@ -2775,9 +2401,6 @@
       const sign = -Math.sin(rad) >= 0 ? '+' : '-';
       const fracTk = makeTrigFracToken(absSinKey[alphaX] ?? Math.abs(Math.sin(rad)).toFixed(2));
       const res = [{ text: '-v', italic: true }, { text: ` sin ${d}° = `, italic: false }];
-      if (isGeneralized) {
-        res.push({ text: `${sign}v`, italic: true }, { text: ` sin ${alphaX}° = `, italic: false });
-      }
       res.push({ text: sign, italic: false }, fracTk, { text: ' ', italic: false }, { text: 'v', italic: true });
       return res;
     } else {
@@ -2787,16 +2410,12 @@
       const sign = -Math.cos(rad) >= 0 ? '+' : '-';
       const fracTk = makeTrigFracToken(absCosKey[alphaX] ?? Math.abs(Math.cos(rad)).toFixed(2));
       const res = [{ text: '-a', sub: 'c', italic: true }, { text: ` cos ${d}° = `, italic: false }];
-      if (isGeneralized) {
-        res.push({ text: `${sign}a`, sub: 'c', italic: true }, { text: ` cos ${alphaX}° = `, italic: false });
-      }
       res.push({ text: sign, italic: false }, fracTk, { text: ' ', italic: false }, { text: 'a', sub: 'c', italic: true });
       return res;
     }
   }
 
   function renderQ1Quiz(step, ox, oy, R, px, py, vTipX, vTipY, aTipX, aTipY, theta, trackY, alphas) {
-    drawPracticeBadge();
     const isReveal = step.quizPhase === 'reveal';
     const deg = ((Math.round(state.q1QuizDeg) % 360) + 360) % 360;
 
@@ -2882,9 +2501,9 @@
         ctx.restore();
       }
       if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'x', '', getQ1QuizFormulaTokens('x', deg), COLORS.R_dark);
+        drawFormulaBanner('x', '', getQ1QuizFormulaTokens('x', deg), COLORS.R_dark);
       } else {
-        drawFormulaBanner({ ox, oy, R }, null, 'x', '', [{ text: '?', italic: false }], COLORS.R_dark);
+        drawFormulaBanner('x', '', [{ text: '?', italic: false }], COLORS.R_dark);
       }
     } else if (step.derive === 'v') {
       if (alphas.circle > 0.01) {
@@ -2906,9 +2525,9 @@
         ctx.restore();
       }
       if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'v', 'x', getQ1QuizFormulaTokens('v', deg), COLORS.v_dark);
+        drawFormulaBanner('v', 'x', getQ1QuizFormulaTokens('v', deg), COLORS.v_dark);
       } else {
-        drawFormulaBanner({ ox, oy, R }, null, 'v', 'x', [{ text: '?', italic: false }], COLORS.v_dark);
+        drawFormulaBanner('v', 'x', [{ text: '?', italic: false }], COLORS.v_dark);
       }
     } else {
       if (alphas.circle > 0.01) {
@@ -2932,9 +2551,9 @@
         ctx.restore();
       }
       if (isReveal) {
-        drawFormulaBanner({ ox, oy, R }, null, 'a', 'x', getQ1QuizFormulaTokens('a', deg), COLORS.a_dark);
+        drawFormulaBanner('a', 'x', getQ1QuizFormulaTokens('a', deg), COLORS.a_dark);
       } else {
-        drawFormulaBanner({ ox, oy, R }, null, 'a', 'x', [{ text: '?', italic: false }], COLORS.a_dark);
+        drawFormulaBanner('a', 'x', [{ text: '?', italic: false }], COLORS.a_dark);
       }
     }
   }
@@ -3316,7 +2935,7 @@
 
     const W = state.w, H = state.h;
     const isNarrow = W < 740;
-    const R = isNarrow ? Math.min(W * 0.28, H * 0.14) : Math.min(W * 0.19, H * 0.19);
+    const R = isNarrow ? Math.min(W * .255, H * .14) : Math.min(W * 0.19, H * 0.19);
     const ox = W * 0.5;
     const shmY = Math.max(76, H * 0.155);
 
@@ -3327,7 +2946,7 @@
     const theta = state.waveProgress * Math.PI * 2;
 
     const plotAmp = qty === 'x' ? R : (qty === 'v' ? R * V_SCALE : R * A_SCALE);
-    const plotLen = Math.min(isNarrow ? W * 0.66 : 360, Math.max(200, H - shmY - 190));
+    const plotLen = Math.min(isNarrow ? W * .60 : W * .48, Math.max(200, H - shmY - 212));
 
     // 1. Top Horizontal SHM Track (ONLY x, ONLY vx, or ONLY ax) + Axis Arrowheads
     const bx = ox + R * Math.cos(theta);
@@ -3447,7 +3066,7 @@
     drawWaveAmpLabel(pLblMinus.x, pLblMinus.y, qty, false, 16, 'center');
 
     // Time grid lines & Clickable T/4, 2T/4, 3T/4, 4T/4 labels (clickable on 8-2..8-9)
-    const tLabels = ['T/4', '2T/4', '3T/4', '4T/4'];
+    const tLabels = ['T/4', 'T/2', '3T/4', 'T'];
     const canClickTicks = phase !== 'setup';
     for (let i = 1; i <= 4; i++) {
       const tp = (plotLen * i) / 4;
@@ -3465,7 +3084,7 @@
       const isHoveredTick = canClickTicks && state.hoverTargetId === hitId;
 
       if (canClickTicks) {
-        const bw = 46, bh = 26;
+        const bw = Math.min(56, plotLen / 4 - 3), bh = 32;
         state.hitTargets.push({
           id: hitId,
           type: 'wave_tick',
@@ -3482,7 +3101,7 @@
         roundRectPath(lblP.x - bw / 2, lblP.y - bh / 2, bw, bh, 999);
         ctx.fill();
         ctx.stroke();
-        ctx.font = '700 14.5px -apple-system, sans-serif';
+        ctx.font = isNarrow ? '700 15px sans-serif' : '700 18px sans-serif';
         ctx.fillStyle = isActiveTick ? '#ffffff' : (isHoveredTick ? '#0369a1' : '#334155');
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -3582,8 +3201,8 @@
     const { showEyes = false, interactiveQuarters = false } = opts;
     const W = state.w, H = state.h;
     const isNarrow = W < 780;
-    const topPad = 56;
-    const botPad = isNarrow ? 120 : 108;
+    const topPad = 50;
+    const botPad = 82;
     const availH = Math.max(300, H - topPad - botPad);
     const rowH = availH / 3;
 
@@ -3591,10 +3210,10 @@
     const shmOx = isNarrow ? Math.max(shmR * 1.15 + 16, W * 0.19) : Math.max(shmR * 1.15 + 28, W * 0.21);
     const trackRight = shmOx + shmR * 1.12;
     const eyeRadius = isNarrow ? 13 : 15;
-    const eyeX = trackRight + (isNarrow ? 26 : 36);
-    const plotX0 = showEyes ? (eyeX + (isNarrow ? 72 : 92)) : (trackRight + 64);
-    const plotLen = Math.max(150, Math.min(isNarrow ? W * 0.42 : 450, W - plotX0 - 54));
-    const plotAmp = Math.max(28, Math.min(rowH * 0.31, 56));
+    const eyeX = isNarrow ? 24 : trackRight + 36;
+    const plotX0 = isNarrow ? 84 : (showEyes ? eyeX + 100 : trackRight + 64);
+    const plotLen = Math.min(isNarrow ? W : W * .50, W - plotX0 - 54);
+    const plotAmp = Math.max(28, Math.min(rowH * 0.26, 76));
 
     const theta = state.waveProgress * Math.PI * 2;
     const curTPx = state.waveProgress * plotLen;
@@ -3608,51 +3227,52 @@
       { key: 'a', color: COLORS.a_dark, valFn: a => -plotAmp * Math.cos(a) }
     ];
 
-    const tLabels = ['T/4', '2T/4', '3T/4', '4T/4'];
+    const tLabels = ['T/4', 'T/2', '3T/4', 'T'];
 
     rows.forEach((row, rIdx) => {
       const cy = topPad + rowH * (rIdx + 0.5);
       const isVisible = !showEyes || state.stage9Visible[row.key];
 
-      // 1. Left Horizontal SHM Track (NO circle, NO spring)
-      ctx.save();
-      ctx.globalAlpha = isVisible ? 1 : 0.12;
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(shmOx - shmR * 1.12, cy);
-      ctx.lineTo(trackRight, cy);
-      ctx.stroke();
-
-      for (const tx of [shmOx - shmR, shmOx, shmOx + shmR]) {
+      // Compact layouts give the full row to the time plot.
+      if (!isNarrow) {
+        ctx.save();
+        ctx.globalAlpha = isVisible ? 1 : 0.12;
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(tx, cy - 5);
-        ctx.lineTo(tx, cy + 5);
+        ctx.moveTo(shmOx - shmR * 1.12, cy);
+        ctx.lineTo(trackRight, cy);
         ctx.stroke();
-      }
-      drawHaloText('O', shmOx - 12, cy + 18, 'italic 700 15px Georgia, serif', '#475569');
 
-      if (isVisible) {
-        drawShadowBlock(bx, cy, true, 1);
-        if (row.key === 'x') {
-          drawVectorArrow(shmOx, cy, bx, cy, row.color, 4.5, 12);
-          if (Math.abs(bx - shmOx) > 14) {
-            drawMathSymbol((shmOx + bx) / 2, cy + 22, 'x', { color: row.color, size: 19 });
-          }
-        } else if (row.key === 'v') {
-          drawVectorArrow(bx, cy, bx + vxPx, cy, row.color, 4.5, 12);
-          if (Math.abs(vxPx) > 14) {
-            drawMathSymbol(bx + vxPx * 0.55, cy + 22, 'v', { sub: 'x', color: row.color, size: 19 });
-          }
-        } else {
-          drawVectorArrow(bx, cy, bx + axPx, cy, row.color, 4.5, 12);
-          if (Math.abs(axPx) > 14) {
-            drawMathSymbol(bx + axPx * 0.55, cy + 22, 'a', { sub: 'x', color: row.color, size: 19 });
+        for (const tx of [shmOx - shmR, shmOx, shmOx + shmR]) {
+          ctx.beginPath();
+          ctx.moveTo(tx, cy - 5);
+          ctx.lineTo(tx, cy + 5);
+          ctx.stroke();
+        }
+        drawHaloText('O', shmOx - 12, cy + 18, 'italic 700 15px Georgia, serif', '#475569');
+
+        if (isVisible) {
+          drawShadowBlock(bx, cy, true, 1);
+          if (row.key === 'x') {
+            drawVectorArrow(shmOx, cy, bx, cy, row.color, 4.5, 12);
+            if (Math.abs(bx - shmOx) > 14) {
+              drawMathSymbol((shmOx + bx) / 2, cy + 22, 'x', { color: row.color, size: 19 });
+            }
+          } else if (row.key === 'v') {
+            drawVectorArrow(bx, cy, bx + vxPx, cy, row.color, 4.5, 12);
+            if (Math.abs(vxPx) > 14) {
+              drawMathSymbol(bx + vxPx * 0.55, cy + 22, 'v', { sub: 'x', color: row.color, size: 19 });
+            }
+          } else {
+            drawVectorArrow(bx, cy, bx + axPx, cy, row.color, 4.5, 12);
+            if (Math.abs(axPx) > 14) {
+              drawMathSymbol(bx + axPx * 0.55, cy + 22, 'a', { sub: 'x', color: row.color, size: 19 });
+            }
           }
         }
+        ctx.restore();
       }
-      ctx.restore();
-
       // 2. Eye Toggle Button (placed in dedicated clear gap between track end & plot y-axis labels)
       if (showEyes) {
         const eyeId = `eye_${row.key}`;
@@ -3740,12 +3360,12 @@
         ctx.beginPath(); ctx.moveTo(gx, cy - plotAmp); ctx.lineTo(gx, cy + plotAmp); ctx.stroke();
         ctx.setLineDash([]);
 
-        const ty = cy + plotAmp + 18;
+        const ty = cy + plotAmp + 21;
         if (isVisible) {
           const hitId = `triple_tick_${row.key}_${i}`;
           const isActTick = !state.wavePlaying && Math.abs(state.waveProgress - i / 4) < 0.025;
           const isHovTick = state.hoverTargetId === hitId;
-          const pw = isNarrow ? 38 : 44, ph = isNarrow ? 21 : 23;
+          const pw = isNarrow ? 42 : 58, ph = isNarrow ? 26 : 30;
           state.hitTargets.push({
             id: hitId,
             type: 'wave_tick',
@@ -3762,7 +3382,7 @@
           roundRectPath(gx - pw / 2, ty - ph / 2, pw, ph, 999);
           ctx.fill();
           ctx.stroke();
-          ctx.font = `700 ${isNarrow ? 11.5 : 13.5}px -apple-system, sans-serif`;
+          ctx.font = `700 ${isNarrow ? 14 : 18}px -apple-system, sans-serif`;
           ctx.fillStyle = isActTick ? '#ffffff' : (isHovTick ? '#0369a1' : '#475569');
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -3817,26 +3437,26 @@
     const W = state.w, H = state.h;
     const isNarrow = W < 740;
     const topMargin = 54;
-    const botMargin = isNarrow ? 124 : 112;
+    const botMargin = 76;
     const availH = Math.max(360, H - topMargin - botMargin);
     const secGap = Math.max(10, availH * 0.035);
     const secH = (availH - secGap) / 2;
 
     const trackR = Math.min(isNarrow ? W * 0.25 : W * 0.19, 210);
     const centerX = W * 0.5;
-    const tableW = Math.min(W - 36, isNarrow ? 580 : 760);
+    const tableW = Math.min(W - 24, isNarrow ? 580 : 930);
     const tableX = centerX - tableW / 2;
 
     const halves = [
       {
         dir: -1,
         qRight: 0, qLeft: 1,
-        rightLbl: [{ text: 't', italic: true }, { text: ' = 0 (起點)', italic: false }],
+        rightLbl: [{ text: 't', italic: true }, { text: ' = 0', italic: false }],
         midLbl: [{ text: 't', italic: true }, { text: ' = ', italic: false }, { frac: { num: [{ text: '1', italic: false }], den: [{ text: '4', italic: false }] } }, { text: ' T', italic: true }],
         leftLbl: [{ text: 't', italic: true }, { text: ' = ', italic: false }, { frac: { num: [{ text: '1', italic: false }], den: [{ text: '2', italic: false }] } }, { text: ' T', italic: true }],
-        rightText: '速度漸增',
-        leftText: '速度漸減',
-        vEqTokens: [{ text: '-', italic: false }, { text: 'ωR', italic: true }, { text: ' (最大值)', italic: false }]
+        rightText: '速率增加',
+        leftText: '速率減少',
+        vEqTokens: [{ text: '-', italic: false }, { text: 'ωR', italic: true }]
       },
       {
         dir: 1,
@@ -3844,15 +3464,15 @@
         leftLbl: [{ text: 't', italic: true }, { text: ' = ', italic: false }, { frac: { num: [{ text: '1', italic: false }], den: [{ text: '2', italic: false }] } }, { text: ' T', italic: true }],
         midLbl: [{ text: 't', italic: true }, { text: ' = ', italic: false }, { frac: { num: [{ text: '3', italic: false }], den: [{ text: '4', italic: false }] } }, { text: ' T', italic: true }],
         rightLbl: [{ text: 't', italic: true }, { text: ' = ', italic: false }, { text: 'T', italic: true }],
-        leftText: '速度漸增',
-        rightText: '速度漸減',
-        vEqTokens: [{ text: '+', italic: false }, { text: 'ωR', italic: true }, { text: ' (最大值)', italic: false }]
+        leftText: '速率增加',
+        rightText: '速率減少',
+        vEqTokens: [{ text: '+', italic: false }, { text: 'ωR', italic: true }]
       }
     ];
 
     halves.forEach((h, hIdx) => {
       const secY = topMargin + hIdx * (secH + secGap);
-      const trackY = secY + secH * 0.27;
+      const trackY = secY + secH * 0.24;
       const bandTop = secY + 4;
       const bandH = secH * 0.41;
 
@@ -3927,7 +3547,7 @@
       // Clean Horizontal SHM Track (NO Spring!)
       ctx.save();
       ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(centerX - trackR * 1.12, trackY);
       ctx.lineTo(centerX + trackR * 1.12, trackY);
@@ -3945,26 +3565,26 @@
       drawShadowBlock(centerX, trackY, true, 0.34);
       drawShadowBlock(centerX + trackR, trackY, true, 0.34);
 
-      const lblY = trackY - 28;
-      const lblSize = isNarrow ? 13 : 16;
+      const lblY = trackY - 32;
+      const lblSize = isNarrow ? 16 : 21;
       drawMathTokens(centerX - trackR, lblY, h.leftLbl, { size: lblSize, color: '#dc2626', align: 'center' });
       drawMathTokens(centerX, lblY, h.midLbl, { size: lblSize, color: '#dc2626', align: 'center' });
       drawMathTokens(centerX + trackR, lblY, h.rightLbl, { size: lblSize, color: '#dc2626', align: 'center' });
 
       // Speed-up / Speed-down Arrows between blocks
-      const arrowY = trackY + 20;
+      const arrowY = trackY + 18;
       const midR = centerX + trackR * 0.5;
       const midL = centerX - trackR * 0.5;
       if (h.dir < 0) {
         drawVectorArrow(midR + 24, arrowY, midR - 24, arrowY, '#0284c7', 3.4, 9);
-        drawHaloText(h.rightText, midR, arrowY - 27, '700 15px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
+        drawHaloText(h.rightText, midR, arrowY + 16, '700 17px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
         drawVectorArrow(midL + 24, arrowY, midL - 24, arrowY, '#0284c7', 3.4, 9);
-        drawHaloText(h.leftText, midL, arrowY - 27, '700 15px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
+        drawHaloText(h.leftText, midL, arrowY + 16, '700 17px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
       } else {
         drawVectorArrow(midL - 24, arrowY, midL + 24, arrowY, '#0284c7', 3.4, 9);
-        drawHaloText(h.leftText, midL, arrowY - 27, '700 15px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
+        drawHaloText(h.leftText, midL, arrowY + 16, '700 17px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
         drawVectorArrow(midR - 24, arrowY, midR + 24, arrowY, '#0284c7', 3.4, 9);
-        drawHaloText(h.rightText, midR, arrowY - 27, '700 15px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
+        drawHaloText(h.rightText, midR, arrowY + 16, '700 17px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
       }
 
       // Motion Direction Indicator on Right Side of Track
@@ -3997,8 +3617,8 @@
       const tblTop = secY + secH * 0.47;
       const tblH = Math.max(108, secH * 0.51);
       const rowHeight = tblH / 4;
-      const colWidths = [tableW * 0.22, tableW * 0.26, tableW * 0.26, tableW * 0.26];
-      const cellFontSize = isNarrow ? 13 : Math.min(18.5, Math.max(15, Math.round(rowHeight * 0.50)));
+      const colWidths = [tableW * .28, tableW * .24, tableW * .24, tableW * .24];
+      const cellFontSize = isNarrow ? Math.min(17, Math.floor(tableW * .051)) : Math.min(26, Math.max(19, Math.round(rowHeight * .64)));
 
       const tableRows = [
         {
@@ -4029,9 +3649,9 @@
         {
           cells: [
             [{ text: '加速度 ', italic: false }, { text: 'a', sub: 'x', italic: true }],
-            [{ text: '+', italic: false }, { text: 'ω', italic: true, sup: '2' }, { text: 'R', italic: true }, { text: ' (最大值)', italic: false }],
+            [{ text: '+', italic: false }, { text: 'ω', italic: true, sup: '2' }, { text: 'R', italic: true }],
             [{ text: '0', italic: false }],
-            [{ text: '-', italic: false }, { text: 'ω', italic: true, sup: '2' }, { text: 'R', italic: true }, { text: ' (最大值)', italic: false }]
+            [{ text: '-', italic: false }, { text: 'ω', italic: true, sup: '2' }, { text: 'R', italic: true }]
           ]
         }
       ];
@@ -4137,22 +3757,6 @@
     }
   }
 
-  function drawPracticeBadge() {
-    ctx.save();
-    const x = 14, y = 14, h = 34;
-    ctx.font = '800 16px -apple-system, "Noto Sans TC", sans-serif';
-    const txt = '隨堂練習';
-    const w = ctx.measureText(txt).width + 28;
-    roundRectPath(x, y, w, h, 9);
-    ctx.fillStyle = '#0f172a';
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(txt, x + w / 2, y + h / 2 + 0.5);
-    ctx.restore();
-  }
-
   const FORWARD_DRILL_PROBLEMS = [
     {
       menuLabel: 'θ₁=0°, Δt=1/6 T (求 x)',
@@ -4219,10 +3823,10 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
-  function drawDrillSideCard(anchorX, oy, R, lines, fSize) {
+  function drawDrillSideCard(oy, lines) {
     const W = state.w, H = state.h;
-    const isNarrow = W < 780;
-    let sz = fSize;
+    const isNarrow = W < 800;
+    let sz = isNarrow ? 20 : 27;
     let lineMetrics, maxW, boxW, boxH;
     const padX = isNarrow ? 12 : 16;
     const padY = isNarrow ? 10 : 12;
@@ -4237,20 +3841,10 @@
     };
     recalc(sz);
 
-    const availRight = W - anchorX - 16;
-    while (sz > 14 && availRight > 180 && boxW > availRight) {
-      sz -= 1;
-      recalc(sz);
-    }
-
-    let bx, by;
-    if (!isNarrow && availRight >= boxW) {
-      bx = Math.min(W - boxW - 14, anchorX);
-      by = Math.max(62, Math.min(H - boxH - 108, oy - boxH / 2));
-    } else {
-      bx = Math.max(12, Math.min(W - boxW - 12, W * 0.5 - boxW / 2));
-      by = Math.min(H - boxH - 108, oy + R + 22);
-    }
+    const { noteWidth, noteX, noteY, stacked } = circleLayout(STEPS[state.stepIndex]);
+    while (sz > 14 && (boxW > noteWidth || boxH > (stacked ? H - noteY - 80 : H - 140))) recalc(--sz);
+    const bx = noteX - boxW / 2;
+    const by = stacked ? noteY - 12 : oy - boxH / 2;
 
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
@@ -4271,10 +3865,7 @@
 
   function renderForwardDrillStage(step) {
     const W = state.w, H = state.h;
-    const baseR = Math.min(W, H) * 0.255;
-    const R = baseR * state.cam.zoom;
-    const ox = W * 0.5 - state.cam.cx * R;
-    const oy = H * 0.47 - state.cam.cy * R;
+    const { ox, oy, R } = circleLayout(step);
     const trackY = oy + state.trackY * R;
     const shmPos = getEffectiveShmPos(step);
     const alphas = getLayerAlphas(step);
@@ -4293,17 +3884,16 @@
     const p2x = ox + R * Math.cos(rad2), p2y = oy - R * Math.sin(rad2);
     const pcx = ox + R * Math.cos(radCur), pcy = oy - R * Math.sin(radCur);
 
-    drawPracticeBadge();
 
     // 1. Circle & Axes
     if (alphas.circle > 0.01) {
       ctx.save();
       ctx.globalAlpha = alphas.circle;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.54)';
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.22, oy); ctx.lineTo(ox + R * 1.22, oy);
@@ -4321,7 +3911,7 @@
       ctx.save();
       ctx.globalAlpha = alphas.shm;
       ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.15, trackY);
       ctx.lineTo(ox + R * 1.15, trackY);
@@ -4552,7 +4142,7 @@
 
       if (showMotion) {
         ctx.strokeStyle = isRevealed ? COLORS.R : '#0284c7';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pcx, pcy); ctx.stroke();
       }
 
@@ -4701,7 +4291,7 @@
       }
     }
 
-    drawDrillSideCard(ox + R * 1.24 + 14, oy, R, lines, state.w < 780 ? 17 : 23);
+    drawDrillSideCard(oy, lines);
   }
 
   const REVERSE_DRILL_PROBLEMS = [
@@ -4759,10 +4349,7 @@
 
   function renderReverseDrillStage(step) {
     const W = state.w, H = state.h;
-    const baseR = Math.min(W, H) * 0.255;
-    const R = baseR * state.cam.zoom;
-    const ox = W * 0.5 - state.cam.cx * R;
-    const oy = H * 0.47 - state.cam.cy * R;
+    const { ox, oy, R } = circleLayout(step);
     const trackY = oy + state.trackY * R;
     const alphas = getLayerAlphas(step);
 
@@ -4779,17 +4366,16 @@
     const isRevealed = !isPicking && (step.drillPhase === 'reveal' || state.reverseRevealed);
     const showMotion = !isPicking && (isRevealed || state.reverseDrillPlaying || state.reverseDrillProg > 0.01);
 
-    drawPracticeBadge();
 
     // 1. Top Reference Circle + Outer-Ring Family Hidden Hotspots
     if (alphas.circle > 0.01) {
       ctx.save();
       ctx.globalAlpha = alphas.circle;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.54)';
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.22, oy); ctx.lineTo(ox + R * 1.22, oy);
@@ -4809,8 +4395,8 @@
 
     // 2. SHM Track + 5 Core Hotspots (-R, -R/2, 0, +R/2, +R) + Start/End & Initial Velocity
     const shmPos = getEffectiveShmPos(step);
-    const condY = shmPos === 'top' ? Math.max(76, trackY - 78) : (shmPos === 'bottom' ? trackY + 76 : Math.max(76, oy - R - 44));
-    const condSize = state.w < 780 ? 20 : 24;
+    const condY = shmPos === 'top' ? Math.max(52, trackY - 84) : (shmPos === 'bottom' ? trackY + 76 : Math.max(76, oy - R - 44));
+    const condSize = state.w < 800 ? 18 : 24;
 
     if (alphas.shm > 0.01) {
       if (!isLockedCustom && (isPicking || !isRevealed)) {
@@ -4819,7 +4405,7 @@
       ctx.save();
       ctx.globalAlpha = alphas.shm;
       ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(ox - R * 1.15, trackY);
       ctx.lineTo(ox + R * 1.15, trackY);
@@ -4880,25 +4466,14 @@
         }
       };
 
-      if (isPickingStart) {
-        drawHaloText('請點選參考圓（外圈微光點）或簡諧軌道設定「起點 x₁」', ox, condY, `700 ${state.w < 780 ? 18 : 21}px -apple-system, "Noto Sans TC", sans-serif`, '#0369a1');
-      } else if (isPickingEnd) {
+      if (isPickingEnd) {
         const rad1 = (rc.theta1 * Math.PI) / 180;
         const x1 = ox + R * Math.cos(rad1);
         const s1 = shmPos === 'top' ? -1 : (shmPos === 'bottom' ? 1 : getShmLabelSide(trackY, oy, rad1));
         drawShadowBlock(x1, trackY, true, 0.85);
         drawStartVelArrow(x1, rc.theta1, s1);
         drawMathSymbol(x1, trackY + s1 * 19, 'x', { sub: '1', color: '#0f172a', size: 21 });
-        const condTokens = [
-          { text: 'x', sub: '1', italic: true },
-          { text: ' = ', italic: false },
-          ...getExactQtyTokensForDeg('x', rc.theta1, false),
-          { text: '   →   請點選「終點 x', italic: false },
-          { text: '2', italic: false },
-          { text: '」', italic: false }
-        ];
-        drawMathTokens(ox, condY, condTokens, { size: state.w < 780 ? 19 : 22, color: '#0369a1', align: 'center', halo: true });
-      } else {
+      } else if (!isPickingStart) {
         // Locked custom or active preset problem!
         const t1Deg = prob.theta1;
         const t2Mod = prob.theta2 % 360;
@@ -4936,7 +4511,7 @@
           const turnX = crossLeftTurn ? (ox - R) : (ox + R);
           const goRightFirst = turnX > x1;
           ctx.strokeStyle = COLORS.R_dark;
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 3.2;
           ctx.beginPath();
           ctx.moveTo(x1, trackY - 8);
           ctx.lineTo(turnX, trackY - 8);
@@ -4964,9 +4539,11 @@
           ...getExactQtyTokensForDeg('x', t1Deg, false),
           { text: ' → ', italic: false },
           ...getExactQtyTokensForDeg('x', t2Mod, false),
-          { text: `  （${prob.hint}）`, italic: false }
+          ...(W < 800 ? [] : [{ text: '  （' + prob.hint + '）', italic: false }])
         ];
-        drawMathTokens(ox, condY, condTokens, { size: condSize, color: '#0f172a', align: 'center', halo: true });
+
+        const conditionWidth = measureMathTokens(condTokens, condSize).width;
+        drawMathTokens(ox, condY, condTokens, { size: Math.min(condSize, condSize * (2 * ox - 24) / conditionWidth), color: '#0f172a', align: 'center', halo: true });
 
         // 3. Synchronized Upward Projection + Swept Circle Motion (ONLY during playback or reveal!)
         if (showMotion && alphas.circle > 0.01) {
@@ -5007,7 +4584,7 @@
           ctx.setLineDash([]);
 
           ctx.strokeStyle = isRevealed ? COLORS.R : '#0284c7';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 3.2;
           ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pcx, pcy); ctx.stroke();
 
           drawCircleBall(x1, y1, BALL_R * 0.85, '#64748b', '#ffffff');
@@ -5117,7 +4694,8 @@
       ];
     }
 
-    drawDrillSideCard(ox + R * 1.24 + 14, oy, R, lines, state.w < 780 ? 17 : 23);
+    if (W < 800 && !isPicking) lines.unshift({ color: '#475569', tokens: [{ text: prob.hint }] });
+    drawDrillSideCard(oy, lines);
   }
 
   // =========================================================================
@@ -5132,7 +4710,7 @@
     const ox = W * 0.5;
     const oy = Math.max(R + 54, H * 0.255);
     const gAmp = Math.max(72, Math.min(R * 0.92, (H - oy - R - 134) * 0.44));
-    const gy = Math.max(oy + R + gAmp + 42, H * 0.675);
+    const gy = Math.max(oy + R + gAmp + 42, H * (isNarrow ? .61 : .675));
 
     const theta = state.theta;
     const cosT = Math.cos(theta);
@@ -5145,11 +4723,11 @@
     if (plotType === 'F') {
       plotPtY = gy - gAmp * (-cosT); // F = -kx => at x=+R, F=-kR (below axis)
       curveColor = COLORS.R_dark;
-      yAxisSym = { base: 'F', sub: '' };
+      yAxisSym = { base: 'F', sub: 'x' };
       yTickPos = [{ text: '+kR', italic: true }];
       yTickNeg = [{ text: '-kR', italic: true }];
       eqTokens = [
-        { text: 'F', italic: true },
+        { text: 'F', sub: 'x', italic: true },
         { text: ' = -', italic: false },
         { text: 'kx', italic: true }
       ];
@@ -5198,14 +4776,14 @@
     ctx.setLineDash([]);
 
     // 2. Upper Reference Circle + Horizontal SHM Track + Outer-Ring Family Hotspots
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.54)';
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.stroke();
 
     state.activeCircle = { ox, oy, R, mode: 'phase_xy' };
     drawCircleFamilyHotspots(ox, oy, R, 1);
 
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(ox - R * 1.22, oy); ctx.lineTo(ox + R * 1.22, oy);
@@ -5229,9 +4807,6 @@
     ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, py); ctx.stroke();
     ctx.setLineDash([]);
 
-    if (theta > 0.05 && theta < Math.PI * 2 - 0.02) {
-      drawAngleArcAndTheta(ox, oy, Math.min(34, R * 0.28), 0, -theta, '#64748b', false, -0.38, 'ωt');
-    }
 
     drawCircleBall(px, py, BALL_R * 0.9, '#0f172a', '#ffffff');
     drawShadowBlock(px, oy, true, 1);
@@ -5241,7 +4816,7 @@
       const fLen = -R * 0.62 * cosT;
       if (Math.abs(fLen) > 8) {
         drawVectorArrow(px, oy - 8, px + fLen, oy - 8, curveColor, 4.2, 11);
-        drawMathSymbol(px + fLen * 0.55, oy - 26, 'F', { color: curveColor, size: 19 });
+        drawMathSymbol(px + fLen * 0.55, oy - 29, 'F', { sub: 'x', color: curveColor, size: 22 });
       }
     } else if (plotType === 'a') {
       const aMag = R * A_SCALE;
@@ -5284,10 +4859,13 @@
     ctx.moveTo(ox - 5, gy - gAmp); ctx.lineTo(ox + 5, gy - gAmp);
     ctx.moveTo(ox - 5, gy + gAmp); ctx.lineTo(ox + 5, gy + gAmp);
     ctx.stroke();
-    drawHaloText('-R', ox - R, gy + 22, '700 16px Georgia, serif', '#475569');
-    drawHaloText('+R', ox + R, gy + 22, '700 16px Georgia, serif', '#475569');
-    drawMathTokens(ox - 12, gy - gAmp, yTickPos, { size: 16, color: '#475569', align: 'right', halo: true });
-    drawMathTokens(ox - 12, gy + gAmp, yTickNeg, { size: 16, color: '#475569', align: 'right', halo: true });
+    const ellipse = plotType === 'v';
+    const dx = ellipse ? 19 : 0;
+    const dy = ellipse ? 17 : 0;
+    drawHaloText('−R', ox - R - dx, gy + 22, '700 18px Georgia, serif', '#475569');
+    drawHaloText('+R', ox + R + dx, gy + 22, '700 18px Georgia, serif', '#475569');
+    drawMathTokens(ox - 12, gy - gAmp - dy, yTickPos, { size: 18, color: '#475569', align: 'right', halo: true });
+    drawMathTokens(ox - 12, gy + gAmp + dy, yTickNeg, { size: 18, color: '#475569', align: 'right', halo: true });
 
     // Graph Curve
     ctx.strokeStyle = curveColor;
@@ -5317,8 +4895,8 @@
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
 
     // Equation & Slope Label to the right of Lower Plot
-    const eqX = isNarrow ? ox : Math.min(W - 22, ox + R + 34);
-    const eqY = isNarrow ? Math.min(H - 122, gy + gAmp + 34) : gy - gAmp * 0.45;
+    const eqX = isNarrow ? ox : ox + R * 1.38 + 28;
+    const eqY = isNarrow ? Math.min(H - (ellipse ? 96 : 116), gy + gAmp + (ellipse ? 58 : 38)) : gy - gAmp * .45;
     const eqAlign = isNarrow ? 'center' : 'left';
     drawMathTokens(eqX, eqY, eqTokens, { size: isNarrow ? 18 : 24, color: curveColor, align: eqAlign, halo: true });
     if (slopeText) {
@@ -5353,7 +4931,7 @@
 
     if (step.exType === 'spring') {
       // 12-1: Spring-Mass Horizontal Oscillator (Single & Dual Side-by-Side Comparison)
-      const leftBound = isNarrow ? 24 : 302;
+      const leftBound = isNarrow ? 18 : 42;
       const rightBound = W - (isNarrow ? 22 : 42);
       const usableW = Math.max(260, rightBound - leftBound);
       const baseR0 = Math.min(usableW / 5.15, isNarrow ? 60 : 104);
@@ -5369,7 +4947,7 @@
         const R = baseR0 * rMult;
 
         const mScale = [0.82, 1.0, 1.16, 1.32][mIdx] ?? 1.0;
-        const blockW = Math.round((compact ? 52 : 62) * mScale);
+        const blockW = Math.min(Math.round((compact ? 52 : 62) * mScale), isNarrow ? 52 : 88);
         const blockH = Math.round((compact ? 42 : 50) * mScale);
         const bx = eqX + R * Math.cos(phase);
         const disp = bx - eqX;
@@ -5445,14 +5023,8 @@
         }
 
         if (compact) {
-          drawHaloText(
-            `振子 ${blockTag}｜m=${mVal}kg, k=${kVal}N/m, R=${rMult.toFixed(1)}R₀   ⇒   T${blockTag} = ${period.toFixed(2)} s`,
-            wallX + 6,
-            floorY - wallH - 20,
-            '700 16px -apple-system, "Noto Sans TC", sans-serif',
-            accentColor,
-            'left'
-          );
+          const info = blockTag + '   m = ' + mVal + ' kg    k = ' + kVal + ' N/m    R = ' + rMult + 'R₀';
+          drawHaloText(info, cx, floorY - 126, isNarrow ? '700 15px sans-serif' : '700 21px sans-serif', accentColor);
         }
 
         return { mVal, kVal, rMult, omega, period };
@@ -5479,24 +5051,19 @@
           compact: false
         });
 
-        drawHaloText('彈簧振子', eqX, Math.max(76, floorY - 162), '700 26px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
-        drawMathTokens(eqX, floorY + 108, [
+        drawHaloText('m = ' + res.mVal + ' kg    k = ' + res.kVal + ' N/m    R = ' + res.rMult + 'R₀',
+          cx, floorY - 155, isNarrow ? '700 16px sans-serif' : '700 23px sans-serif', COLORS.ink);
+        drawMathTokens(cx, floorY + 114, [
           { text: 'F', sub: 'x', italic: true },
-          { text: ' = -', italic: false },
-          { text: 'kx', italic: true },
-          { text: '   （R = ', italic: false },
-          { text: `${res.rMult.toFixed(1)}R`, italic: true },
-          { text: '₀）   ⇒   ', italic: false },
+          { text: ' = −kx     ', italic: true },
           { text: 'T', italic: true },
           { text: ' = 2π', italic: false },
           { sqrt: [{ frac: { num: [{ text: 'm', italic: true }], den: [{ text: 'k', italic: true }] } }] },
           { text: ` ≈ ${res.period.toFixed(2)} s`, italic: false }
         ], { size: isNarrow ? 18 : 23, color: '#0369a1', align: 'center', halo: true });
       } else {
-        const floorYA = Math.max(176, H * 0.365);
-        const floorYB = Math.min(H - 165, Math.max(floorYA + 178, H * 0.675));
-
-        drawHaloText('雙彈簧振子並排比較（共用中央平衡點 O）', eqX, Math.max(68, floorYA - 124), '700 23px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
+        const floorYA = Math.max(176, H * .33);
+        const floorYB = Math.min(H - 178, Math.max(floorYA + 214, H * .67));
 
         // Shared Central Equilibrium Line O across BOTH A and B!
         ctx.strokeStyle = 'rgba(2, 132, 199, 0.42)';
@@ -5531,18 +5098,12 @@
           compact: true
         });
 
-        drawMathTokens(eqX, Math.min(H - 122, floorYB + 86), [
+        drawMathTokens(cx, floorYB + 90, [
           { text: 'T', sub: 'A', italic: true },
-          { text: ` = ${resA.period.toFixed(2)} s    vs.    `, italic: false },
+          { text: ' ≈ ' + resA.period.toFixed(2) + ' s      ' },
           { text: 'T', sub: 'B', italic: true },
-          { text: ` = ${resB.period.toFixed(2)} s    （`, italic: false },
-          { text: 'T', italic: true },
-          { text: ' = 2π', italic: false },
-          { sqrt: [{ frac: { num: [{ text: 'm', italic: true }], den: [{ text: 'k', italic: true }] } }] },
-          { text: ' 與振幅 ', italic: false },
-          { text: 'R', italic: true },
-          { text: ' 無關）', italic: false }
-        ], { size: isNarrow ? 16.5 : 20.5, color: '#0369a1', align: 'center', halo: true });
+          { text: ' ≈ ' + resB.period.toFixed(2) + ' s' }
+        ], { size: isNarrow ? 19 : 25, color: '#0369a1', align: 'center', halo: true });
       }
     }
 
@@ -5599,10 +5160,10 @@
         drawMathSymbol(midX + 22, (cy + pY) / 2, 'y', { color: COLORS.R_dark, size: 20 });
       }
 
-      drawVectorArrow(cx + 80, cy - amp - 44, cx + 170, cy - amp - 44, '#0284c7', 3.5, 10);
-      drawHaloText('波傳遞方向', cx + 125, cy - amp - 66, '700 16px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
+      drawVectorArrow(cx + 32, cy - amp - 44, cx + 122, cy - amp - 44, '#0284c7', 3.5, 10);
+      drawHaloText('波傳遞方向', cx + 77, cy - amp - 66, '700 16px -apple-system, "Noto Sans TC", sans-serif', '#0369a1');
 
-      drawHaloText('繩波介質震盪（介質上下簡諧）', cx, Math.max(76, cy - amp - 102), '700 26px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
+      drawHaloText('介質上下振動', cx, Math.max(76, cy - amp - 102), '700 26px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
       drawMathTokens(cx, cy + amp + 68, [
         { text: 'y', italic: true },
         { text: ' = ', italic: false },
@@ -5704,7 +5265,7 @@
       const pivotY = Math.max(66, H * 0.135);
       const maxLpx = Math.min(H * 0.48, 285);
       const Lpx = maxLpx * ([0.48, 0.65, 0.82, 1.0][state.pendLIdx] ?? 0.65);
-      const pendCx = isNarrow ? cx + 36 : Math.max(cx + 75, 314 + Lpx * 0.25);
+      const pendCx = cx;
 
       const maxAngR = (13 * Math.PI) / 180;
       // Exact energy-conserving left amplitude around L/2 peg
@@ -5779,7 +5340,7 @@
 
       // String / Rod
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       if (onLeftPeg) {
         ctx.moveTo(pendCx, pivotY);
@@ -5833,7 +5394,7 @@
       drawShadowBlock(bobX, trackY, true, 1);
       drawVectorArrow(pendCx, trackY, bobX, trackY, COLORS.R_dark, 4, 11);
 
-      drawHaloText(hasPeg ? '單擺（插入細釘 L/2）' : '單擺（小角度）', pendCx + Math.max(120, W * 0.14), pivotY + 34, '700 24px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
+      if (hasPeg) drawHaloText('細釘在 L/2', pendCx, pivotY - 40, '700 24px -apple-system, "Noto Sans TC", sans-serif', '#0f172a');
 
       if (!hasPeg) {
         drawMathTokens(pendCx, trackY + 48, [
@@ -5870,11 +5431,11 @@
   function renderProjectileStage(step) {
     const W = state.w, H = state.h;
     const isNarrow = W < 680;
-    const x0 = isNarrow ? W * 0.19 : W * 0.22;
-    const x1 = isNarrow ? W * 0.84 : W * 0.78;
+    const x0 = isNarrow ? Math.max(100, W * .22) : W * .22;
+    const x1 = W * .77;
     const spanX = x1 - x0;
-    const yGround = H * 0.72;
-    const arcH = Math.min(H * 0.40, spanX * 0.42);
+    const yGround = H * .62;
+    const arcH = Math.min(H * .33, spanX * .42);
     const xWall = x0 - (isNarrow ? 34 : 50);
 
     const u = state.projProg;
@@ -5882,7 +5443,7 @@
     const by = yGround - 4 * arcH * u * (1 - u);
 
     // Velocity vector strictly tangent to parabolic path (ONLY velocity vector!)
-    const vScale = 0.24;
+    const vScale = Math.min(.20, (H - yGround - 90) / (4 * arcH));
     const vDx = spanX * vScale;
     const vDy = -4 * arcH * (1 - 2 * u) * vScale;
     const vTipX = bx + vDx;
@@ -6053,12 +5614,8 @@
   }
 
   function renderProjDrillStage(step) {
-    drawPracticeBadge();
     const W = state.w, H = state.h;
-    const isNarrow = W < 740;
-    const R = isNarrow ? Math.min(W * 0.25, H * 0.22) : Math.min(W * 0.24, H * 0.28);
-    const ox = W * 0.5;
-    const oy = H * 0.46;
+    const { ox, oy, R } = circleLayout(step);
 
     const deg = ((Math.round(state.drillDeg) % 360) + 360) % 360;
     const rad = (deg * Math.PI) / 180;
@@ -6206,8 +5763,7 @@
       ? getDrillProjectionTokens(deg, state.drillAxis, state.drillRef, state.drillA)
       : [{ text: '?', italic: false }];
     const bannerColor = isXProj ? COLORS.R_dark : COLORS.v_dark;
-    const extraRightGap = (!isXProj && cosT >= -0.02) ? 46 : 0;
-    drawFormulaBanner({ ox, oy, R, extraRightGap }, null, 'A', isXProj ? 'x' : 'y', rhsTokens, bannerColor);
+    drawFormulaBanner('A', isXProj ? 'x' : 'y', rhsTokens, bannerColor);
 
     ctx.restore();
   }
@@ -6217,11 +5773,14 @@
   // =========================================================================
   function goToStep(newIndex) {
     newIndex = Math.max(0, Math.min(STEPS.length - 1, newIndex));
+    showPanel(null);
+    canvas.parentElement.scrollTop = 0;
     const prevIndex = state.stepIndex;
     const isBackward = newIndex < prevIndex;
     const prevStep = STEPS[prevIndex];
     const nextStep = STEPS[newIndex];
     state.stepIndex = newIndex;
+    if (state.w < 800 && prevStep.mode !== nextStep.mode) resizeCanvas();
 
     if (nextStep.defaultQty) {
       state.qty = { ...nextStep.defaultQty };
@@ -6267,7 +5826,7 @@
       }
     } else if (nextStep.mode === 'spin') {
       state.animMode = 'spin';
-      state.paused = false;
+      if (prevStep.mode !== 'spin') state.paused = false;
     } else if (nextStep.mode === 'projectile') {
       state.animMode = 'idle';
       state.projPaused = false;
@@ -6352,7 +5911,7 @@
       state.animMode = 'period_play';
       state.waveQuarterActive = null;
       state.waveTargetEnd = null;
-      if (isBackward || prevStep.mode !== 'wave') {
+      if (isBackward || prevStep.mode !== 'wave' || nextStep.waveQty !== prevStep.waveQty) {
         state.waveUpright = nextStep.waveUprightTarget ?? 0;
       }
       if (nextStep.wavePhase === 'draw') {
@@ -6387,13 +5946,13 @@
       }
     }
 
-    if (isBackward) {
-      state.cam = { ...getEffectiveCam(nextStep) };
+    if (isBackward || prevStep.mode !== nextStep.mode || prevStep.stage !== nextStep.stage) {
       state.ferrisAlpha = nextStep.ferris ?? 0;
       state.trackY = getEffectiveTrackY(nextStep);
       if (nextStep.mode === 'wave') state.waveUpright = nextStep.waveUprightTarget ?? 0;
     }
 
+    state.circleHoverDeg = state.trackHoverPick = null;
     state.hoverTargetId = null;
     state.hoverQuarter = null;
     canvas.style.cursor = 'default';
@@ -6409,11 +5968,16 @@
     lastTime = now;
     const step = STEPS[state.stepIndex];
 
+    const playing = (state.animMode === 'spin' && !state.paused) || state.animMode === 'step_tween' ||
+      (state.animMode === 'period_play' && state.wavePlaying) ||
+      (step.mode === 'projectile' && !state.projPaused) || (step.mode === 'reverse' && state.reverseLinePlaying) ||
+      (step.mode === 'phase_xy' && !state.phasePaused) || (step.mode === 'examples' && !state.exPaused) ||
+      (step.mode === 'forward_drill' && state.forwardPlaying) || (step.mode === 'reverse_drill' && state.reverseDrillPlaying);
+    if (!dirty && !playing) {
+      requestAnimationFrame(tick);
+      return;
+    }
     const lerpRate = Math.min(1, dt * 7.5);
-    const targetCam = getEffectiveCam(step);
-    state.cam.cx += (targetCam.cx - state.cam.cx) * lerpRate;
-    state.cam.cy += (targetCam.cy - state.cam.cy) * lerpRate;
-    state.cam.zoom += (targetCam.zoom - state.cam.zoom) * lerpRate;
     const targetFerris = step.ferris ?? 0;
     state.ferrisAlpha += (targetFerris - state.ferrisAlpha) * lerpRate;
     const targetTrackY = getEffectiveTrackY(step);
@@ -6439,6 +6003,11 @@
           }
         } else if (step.wavePhase === 'setup' || step.wavePhase === 'triple' || step.mode === 'summary') {
           state.waveProgress = (state.waveProgress + dt * 0.20) % 1;
+          if (step.summaryPhase === 'table' && !state.tableShowSecondHalf && state.waveProgress >= .5) {
+            state.waveProgress = .5;
+            state.wavePlaying = false;
+            syncUI();
+          }
         } else if (step.wavePhase === 'draw' || step.wavePhase === 'upright') {
           state.waveProgress += dt * 0.22;
           if (state.waveProgress >= 1) {
@@ -6483,11 +6052,13 @@
       state.exTime += dt;
       const sprOmegaA = Math.sqrt(SPRING_K_OPTS[state.springKIdx] / SPRING_M_OPTS[state.springMIdx]);
       const sprOmegaB = Math.sqrt(SPRING_K_OPTS[state.springBKIdx] / SPRING_M_OPTS[state.springBMIdx]);
-      state.exPhase += dt * sprOmegaA * 0.75;
-      state.exPhaseB += dt * sprOmegaB * 0.75;
-      state.exPendSimTime += dt * 0.85;
+      state.exPhase += dt * sprOmegaA;
+      state.exPhaseB += dt * sprOmegaB;
+      state.exPendSimTime += dt;
     }
 
+    dirty = Math.max(Math.abs(targetFerris - state.ferrisAlpha),
+      Math.abs(targetTrackY - state.trackY), step.mode === 'wave' ? Math.abs(step.waveUprightTarget - state.waveUpright) : 0) > 0.0001;
     state.hitTargets = [];
     state.activeCircle = null;
     state.activeShmTrack = null;
@@ -6519,14 +6090,10 @@
   // =========================================================================
   // 12. UI BINDINGS & DYNAMIC CONTEXT BAR
   // =========================================================================
-  const elShmPosBtn = document.getElementById('btnShmPos');
-  const elFamilyBtn = document.getElementById('btnFamilyToggle');
   const elFamilyToast = document.getElementById('familyToast');
-  const elFocusBtn = document.getElementById('btnFocusCycle');
   const elPureBtn = document.getElementById('btnPureMode');
   const elPureRestore = document.getElementById('pure-restore-btn');
   const elSettingsBtn = document.getElementById('btnSettings');
-  const elSettingsDrawer = document.getElementById('settingsDrawer');
   const elContextBar = document.getElementById('contextBar');
   const elStepDots = document.getElementById('stepDots');
   const elStepCounter = document.getElementById('stepCounter');
@@ -6566,10 +6133,38 @@
     syncUI();
   }
 
-  STAGES.forEach(st => {
+  const playButton = document.getElementById('btnPlay');
+  const chapterButton = document.getElementById('btnChapters');
+  const topic = document.getElementById('topic');
+  function showPanel(id) {
+    for (const button of [chapterButton, elSettingsBtn]) {
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      panel.hidden = panel.id !== id;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) panel.scrollTop = 0;
+    }
+  }
+  for (const button of [chapterButton, elSettingsBtn]) {
+    button.addEventListener('click', () => showPanel(button.getAttribute('aria-expanded') === 'true' ? null : button.getAttribute('aria-controls')));
+  }
+  document.querySelectorAll('.panel-close').forEach(button => button.onclick = () => showPanel(null));
+  playButton.onclick = () => toggleGlobalPlayPause();
+
+  function navigate(direction) {
+    if (direction > 0 && STEPS[state.stepIndex].mode === 'reverse_drill' &&
+        state.revCustom && state.revCustom.phase !== 'locked') {
+      showToastMessage(state.revCustom.phase === 'picking_start' ? '請先選起點' : '請先選終點');
+      return;
+    }
+    const index = adjacentStep(direction);
+    if (index >= 0) goToStep(index);
+  }
+
+  chapterOrder.forEach(id => {
+    const st = STAGES.find(s => s.id === id);
     const b = document.createElement('button');
     b.className = 'stage-btn';
-    b.textContent = st.label;
+    b.textContent = st.label.replace(/^0 /, '暖身 · ').replace(/^\d+ /, '');
     b.dataset.stage = st.id;
     b.addEventListener('click', () => {
       const idx = STEPS.findIndex(s => s.stage === st.id);
@@ -6605,9 +6200,26 @@
 
   function syncUI() {
     const step = STEPS[state.stepIndex];
+    invalidate();
+    const name = STAGES.find(s => s.id === step.stage).label.replace(/^\d+ /, '');
+    const graphNames = { x: '位置', v: '速度', a: '加速度' };
+    topic.textContent = step.mode === 'wave' ? graphNames[step.waveQty] + '與時間' :
+      step.mode === 'phase_xy' ? '物理量與位置' :
+      step.mode === 'examples' ? step.title.split('：').pop() :
+      step.mode === 'q1_quiz' ? name + ' · 練習' : name;
     elStepCounter.textContent = step.id;
-    elBtnPrev.disabled = state.stepIndex === 0;
-    elBtnNext.disabled = state.stepIndex === STEPS.length - 1;
+    elBtnPrev.disabled = adjacentStep(-1) < 0;
+    elBtnNext.disabled = adjacentStep(1) < 0;
+    const playStates = { spin: !state.paused, projectile: !state.projPaused, phase_xy: !state.phasePaused,
+      examples: !state.exPaused, wave: state.wavePlaying, summary: state.wavePlaying,
+      forward_drill: state.forwardPlaying, reverse_drill: state.reverseDrillPlaying };
+    playButton.disabled = !(step.mode in playStates) ||
+      (step.mode === 'reverse_drill' && !!state.revCustom && state.revCustom.phase !== 'locked');
+    playButton.textContent = playStates[step.mode] ? '暫停' : '播放';
+    document.querySelector('[data-shmpos]').closest('.setting-group').hidden = !supportsShmPosToggle(step);
+    document.querySelector('[data-protractor]').closest('.setting-group').hidden = step.mode !== 'reverse';
+    document.querySelector('[data-preset]').closest('.setting-group').hidden = !['spin','q1','reverse','q1_quiz','reverse_drill','phase_xy'].includes(step.mode);
+    document.querySelector('[data-focus]').closest('.setting-group').hidden = !['spin','q1','q1_quiz','reverse','derive_eq','forward_drill','reverse_drill'].includes(step.mode);
 
     elStageRow.querySelectorAll('.stage-btn').forEach(b => {
       b.classList.toggle('active', Number(b.dataset.stage) === step.stage);
@@ -6618,41 +6230,28 @@
     stageSteps.forEach(s => {
       const d = document.createElement('button');
       d.className = 'step-dot' + (s.idx === state.stepIndex ? ' active' : '');
-      d.title = s.id;
+      d.textContent = s.id;
+      d.title = s.title;
+      d.setAttribute('aria-label', s.id + ' ' + s.title);
       d.addEventListener('click', () => goToStep(s.idx));
       elStepDots.appendChild(d);
     });
 
-    const canShmPos = supportsShmPosToggle(step);
-    elShmPosBtn.style.display = canShmPos ? '' : 'none';
-    const effShmPos = getEffectiveShmPos(step);
-    const shmLblMap = { top: '簡諧：上方', mid: '簡諧：中間', bottom: '簡諧：下方' };
-    elShmPosBtn.textContent = shmLblMap[effShmPos];
-    elShmPosBtn.classList.toggle('active', state.shmPosOverride !== null && canShmPos);
     document.querySelectorAll('[data-shmpos]').forEach(b => {
       const val = b.dataset.shmpos;
       b.classList.toggle('active', (val === 'auto' && state.shmPosOverride === null) || val === state.shmPosOverride);
     });
 
-    elFamilyBtn.textContent = state.angleFamily === '37' ? '家族：37°/53°' : '家族：30°';
-    elFamilyBtn.classList.toggle('active', state.angleFamily === '37');
     document.querySelectorAll('[data-preset]').forEach(b => {
       b.classList.toggle('active', b.dataset.preset === state.angleFamily);
     });
 
-    const fMap = { both: '焦點：並重', shm: '焦點：簡諧', circle: '焦點：圓周' };
-    elFocusBtn.textContent = fMap[state.focusMode];
-    elFocusBtn.classList.toggle('active', state.focusMode !== 'both');
     document.querySelectorAll('[data-focus]').forEach(b => {
       b.classList.toggle('active', b.dataset.focus === state.focusMode);
     });
     document.querySelectorAll('[data-protractor]').forEach(b => {
       b.classList.toggle('active', (b.dataset.protractor === '1') === state.showProtractor);
     });
-
-    document.getElementById('setChkX').className = 'chk-chip' + (state.qty.x ? ' on-x' : '');
-    document.getElementById('setChkV').className = 'chk-chip' + (state.qty.v ? ' on-v' : '');
-    document.getElementById('setChkA').className = 'chk-chip' + (state.qty.a ? ' on-a' : '');
 
     elContextBar.innerHTML = '';
 
@@ -6675,7 +6274,7 @@
     if (step.mode === 'spin') {
       const b = document.createElement('button');
       b.className = 'ctx-chip action';
-      b.textContent = state.paused ? '▶ 繼續' : '⏸ 暫停';
+      b.textContent = state.paused ? '繼續' : '暫停';
       b.addEventListener('click', () => { state.paused = !state.paused; syncUI(); });
       chipRow.appendChild(b);
     }
@@ -6683,7 +6282,7 @@
     if (step.mode === 'projectile') {
       const bPause = document.createElement('button');
       bPause.className = 'ctx-chip action';
-      bPause.textContent = state.projPaused ? '▶ 繼續' : '⏸ 暫停';
+      bPause.textContent = state.projPaused ? '繼續' : '暫停';
       bPause.addEventListener('click', () => { state.projPaused = !state.projPaused; syncUI(); });
       chipRow.appendChild(bPause);
 
@@ -6730,7 +6329,7 @@
 
       const bRand = document.createElement('button');
       bRand.className = 'ctx-chip action';
-      bRand.textContent = '🎲 隨機出題';
+      bRand.textContent = '隨機出題';
       bRand.addEventListener('click', () => {
         const refs = ['x', 'y'];
         state.drillDeg = pickRandomQuizAngle(state.drillDeg);
@@ -6748,7 +6347,7 @@
     if (step.mode === 'q1_quiz') {
       const bRand = document.createElement('button');
       bRand.className = 'ctx-chip action';
-      bRand.textContent = '🎲 隨機出題';
+      bRand.textContent = '隨機出題';
       bRand.addEventListener('click', () => {
         const askIdx = STEPS.findIndex(s => s.mode === 'q1_quiz' && s.derive === step.derive && s.quizPhase === 'ask');
         state.q1QuizDeg = pickRandomQuizAngle(state.q1QuizDeg);
@@ -6761,61 +6360,6 @@
         }
       });
       chipRow.appendChild(bRand);
-    }
-
-    if (step.mode === 'forward_drill') {
-      const bNextProb = document.createElement('button');
-      bNextProb.className = 'ctx-chip action';
-      bNextProb.textContent = '🎲 隨機換題';
-      bNextProb.addEventListener('click', () => {
-        const filtered = getFilteredForwardIndices();
-        state.forwardDrillIdx = pickRandomFilteredIndex(filtered, state.forwardDrillIdx);
-        const askIdx = STEPS.findIndex(s => s.mode === 'forward_drill' && s.drillPhase === 'ask');
-        if (state.stepIndex !== askIdx && askIdx >= 0) {
-          goToStep(askIdx);
-        } else {
-          state.forwardProg = 0;
-          state.forwardPlaying = false;
-          state.forwardRevealed = false;
-          syncUI();
-        }
-      });
-      chipRow.appendChild(bNextProb);
-    }
-
-    if (step.mode === 'reverse_drill') {
-      const bClearPick = document.createElement('button');
-      bClearPick.className = 'ctx-chip action';
-      bClearPick.textContent = '↺ 點選自訂題 (R)';
-      bClearPick.addEventListener('click', () => {
-        state.revCustom = { phase: 'picking_start', theta1: null, theta2: null };
-        state.reverseDrillProg = 0;
-        state.reverseDrillPlaying = false;
-        state.reverseRevealed = false;
-        const askIdx = STEPS.findIndex(s => s.mode === 'reverse_drill' && s.drillPhase === 'ask');
-        if (askIdx >= 0 && state.stepIndex !== askIdx) goToStep(askIdx);
-        else syncUI();
-      });
-      chipRow.appendChild(bClearPick);
-
-      const bNextProb = document.createElement('button');
-      bNextProb.className = 'ctx-chip action';
-      bNextProb.textContent = '🎲 隨機換題';
-      bNextProb.addEventListener('click', () => {
-        state.revCustom = null;
-        const filtered = getFilteredReverseIndices();
-        state.reverseDrillIdx = pickRandomFilteredIndex(filtered, state.reverseDrillIdx);
-        const askIdx = STEPS.findIndex(s => s.mode === 'reverse_drill' && s.drillPhase === 'ask');
-        if (state.stepIndex !== askIdx && askIdx >= 0) {
-          goToStep(askIdx);
-        } else {
-          state.reverseDrillProg = 0;
-          state.reverseDrillPlaying = false;
-          state.reverseRevealed = false;
-          syncUI();
-        }
-      });
-      chipRow.appendChild(bNextProb);
     }
 
     if (step.mode === 'phase_xy') {
@@ -6835,7 +6379,7 @@
 
       const bPause = document.createElement('button');
       bPause.className = 'ctx-chip action';
-      bPause.textContent = state.phasePaused ? '▶ 繼續' : '⏸ 暫停';
+      bPause.textContent = state.phasePaused ? '繼續' : '暫停';
       bPause.addEventListener('click', () => { state.phasePaused = !state.phasePaused; syncUI(); });
       chipRow.appendChild(bPause);
     }
@@ -6843,7 +6387,7 @@
     if (step.mode === 'examples') {
       const bPause = document.createElement('button');
       bPause.className = 'ctx-chip action';
-      bPause.textContent = state.exPaused ? '▶ 繼續' : '⏸ 暫停';
+      bPause.textContent = state.exPaused ? '繼續' : '暫停';
       bPause.addEventListener('click', () => { state.exPaused = !state.exPaused; syncUI(); });
       chipRow.appendChild(bPause);
     }
@@ -6851,24 +6395,20 @@
     if (step.mode === 'wave' || step.mode === 'summary') {
       const bPause = document.createElement('button');
       bPause.className = 'ctx-chip action';
-      bPause.textContent = state.wavePlaying ? '⏸ 暫停' : (step.mode === 'summary' ? '▶ 播放全週期' : '▶ 繼續');
-      bPause.addEventListener('click', () => {
-        if (!state.wavePlaying) {
-          state.waveQuarterActive = null;
-          state.waveTargetEnd = null;
-          if ((step.wavePhase === 'draw' || step.wavePhase === 'upright' || step.mode === 'summary') && state.waveProgress >= 0.999) {
-            state.waveProgress = 0;
-          }
-        }
-        state.wavePlaying = !state.wavePlaying;
-        syncUI();
-      });
+      bPause.textContent = state.wavePlaying ? '暫停' :
+        (step.summaryPhase === 'table' && !state.tableShowSecondHalf ? '播放前半週期' : '播放');
+      bPause.addEventListener('click', toggleGlobalPlayPause);
       chipRow.appendChild(bPause);
 
       if (step.mode === 'summary' && step.summaryPhase === 'table') {
+        const reveal = document.createElement('button');
+        reveal.className = 'ctx-chip action';
+        reveal.textContent = '逐列揭曉 ↓';
+        reveal.onclick = () => { stepIntraNext(); showPanel(null); };
+        chipRow.appendChild(reveal);
         const bShowAll = document.createElement('button');
         bShowAll.className = 'ctx-chip action';
-        bShowAll.textContent = '👁 全部顯示';
+        bShowAll.textContent = '全部顯示';
         bShowAll.addEventListener('click', () => {
           state.tableShowSecondHalf = true;
           state.tableReveal = [
@@ -6950,6 +6490,7 @@
             state.reverseLinePlaying = true;
           }
           updateProtractorUI(dial);
+          invalidate();
         });
         dial.appendChild(btn);
       }
@@ -6978,6 +6519,7 @@
       const isPlaying = isFwd ? state.forwardPlaying : state.reverseDrillPlaying;
       const prog = isFwd ? state.forwardProg : state.reverseDrillProg;
       const isRevealed = step.drillPhase === 'reveal' || (isFwd ? state.forwardRevealed : state.reverseRevealed);
+      const picking = !isFwd && state.revCustom && state.revCustom.phase !== 'locked';
 
       elSideControlCard.classList.add('visible');
 
@@ -7041,8 +6583,10 @@
 
       const bPlay = document.createElement('button');
       bPlay.className = 'side-act-btn primary';
-      bPlay.textContent = isPlaying ? '▶ 播放中...' : (prog > 0.05 ? '↻ 重播過程' : '▶ 播放過程');
+      bPlay.disabled = !!picking;
+      bPlay.textContent = isPlaying ? '播放中...' : (prog > 0.05 ? '↻ 重播過程' : '播放過程');
       bPlay.addEventListener('click', () => {
+        showPanel(null);
         if (isFwd) {
           state.forwardProg = 0;
           state.forwardPlaying = true;
@@ -7058,8 +6602,10 @@
 
       const bReveal = document.createElement('button');
       bReveal.className = 'side-act-btn';
-      bReveal.textContent = isRevealed ? '✓ 已揭曉答案' : '💡 揭曉答案';
+      bReveal.disabled = !!picking;
+      bReveal.textContent = isRevealed ? '✓ 已揭曉答案' : '揭曉答案';
       bReveal.addEventListener('click', () => {
+        showPanel(null);
         if (isFwd) {
           state.forwardProg = 1;
           state.forwardPlaying = false;
@@ -7078,7 +6624,7 @@
       // Random Next Question button
       const bRand = document.createElement('button');
       bRand.className = 'side-act-btn';
-      bRand.textContent = '🎲 隨機換題';
+      bRand.textContent = '隨機換題';
       bRand.addEventListener('click', () => {
         if (isFwd) {
           state.forwardDrillIdx = pickRandomFilteredIndex(getFilteredForwardIndices(), state.forwardDrillIdx);
@@ -7101,8 +6647,9 @@
       if (!isFwd) {
         const bClear = document.createElement('button');
         bClear.className = 'side-act-btn';
-        bClear.textContent = '↺ 清空選點（軌道/圓周點選）';
+        bClear.textContent = '自訂起點與終點（R）';
         bClear.addEventListener('click', () => {
+        showPanel(null);
           state.revCustom = { phase: 'picking_start', theta1: null, theta2: null };
           state.reverseDrillProg = 0;
           state.reverseDrillPlaying = false;
@@ -7331,23 +6878,13 @@
     }
   }
 
-  elBtnPrev.addEventListener('click', () => goToStep(state.stepIndex - 1));
-  elBtnNext.addEventListener('click', () => goToStep(state.stepIndex + 1));
-
-  elSettingsBtn.addEventListener('click', () => {
-    state.settingsOpen = !state.settingsOpen;
-    elSettingsDrawer.classList.toggle('open', state.settingsOpen);
-    elSettingsBtn.classList.toggle('active', state.settingsOpen);
-  });
+  elBtnPrev.addEventListener('click', () => navigate(-1));
+  elBtnNext.addEventListener('click', () => navigate(1));
 
   function setFocusMode(m) {
     state.focusMode = m;
     syncUI();
   }
-  elFocusBtn.addEventListener('click', () => {
-    const order = ['both', 'shm', 'circle'];
-    setFocusMode(order[(order.indexOf(state.focusMode) + 1) % order.length]);
-  });
   document.querySelectorAll('[data-focus]').forEach(b => {
     b.addEventListener('click', () => setFocusMode(b.dataset.focus));
   });
@@ -7374,20 +6911,8 @@
     syncUI();
   }
 
-  elShmPosBtn.addEventListener('click', () => {
-    const step = STEPS[state.stepIndex];
-    const order = ['top', 'mid', 'bottom'];
-    const cur = getEffectiveShmPos(step);
-    const next = order[(order.indexOf(cur) + 1) % order.length];
-    setShmPosOverride(next, true);
-  });
-
   document.querySelectorAll('[data-shmpos]').forEach(b => {
     b.addEventListener('click', () => setShmPosOverride(b.dataset.shmpos, true));
-  });
-
-  elFamilyBtn.addEventListener('click', () => {
-    setAngleFamily(state.angleFamily === '30' ? '37' : '30', true);
   });
 
   document.querySelectorAll('[data-preset]').forEach(b => {
@@ -7396,12 +6921,8 @@
     });
   });
 
-  ['X', 'V', 'A'].forEach(k => {
-    const key = k.toLowerCase();
-    document.getElementById('setChk' + k).addEventListener('click', () => toggleOrSelectQty(key));
-  });
-
   function togglePureMode() {
+    showPanel(null);
     state.pureMode = !state.pureMode;
     document.body.classList.toggle('pure-mode', state.pureMode);
   }
@@ -7430,6 +6951,11 @@
     if (mode === 'reverse_drill' && state.revCustom && state.revCustom.phase === 'locked') return null;
     const dx = mx - ox, dy = my - oy;
     const dist = Math.hypot(dx, dy);
+    // Near the horizontal track, resolve overlapping targets by distance.
+    if (mode === 'reverse_drill' && state.activeShmTrack) {
+      const trackDistance = Math.abs(my - state.activeShmTrack.trackY);
+      if (trackDistance <= 24 && trackDistance <= Math.abs(dist - R)) return null;
+    }
     if (dist < 0.75 * R || dist > 1.35 * R) return null;
     let angDeg = (Math.atan2(-dy, dx) * 180) / Math.PI;
     if (angDeg < 0) angDeg += 360;
@@ -7453,10 +6979,12 @@
     return { xRatio: bestR, dir: my <= trackY ? -1 : 1 };
   }
 
-  canvas.addEventListener('mousemove', e => {
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    invalidate();
     const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
+    const mx = (e.clientX - rect.left) * state.w / rect.width;
+    const my = (e.clientY - rect.top) * state.h / rect.height;
     const hit = findCanvasHit(mx, my);
     state.hoverTargetId = hit ? hit.id : null;
     state.hoverQuarter = hit && hit.type === 'quarter_zone' ? hit.quarter : null;
@@ -7472,7 +7000,8 @@
     canvas.style.cursor = (hit || state.circleHoverDeg !== null || state.trackHoverPick !== null) ? 'pointer' : 'default';
   });
 
-  canvas.addEventListener('mouseleave', () => {
+  canvas.addEventListener('pointerleave', () => {
+    invalidate();
     state.hoverTargetId = null;
     state.hoverQuarter = null;
     state.circleHoverDeg = null;
@@ -7481,9 +7010,14 @@
   });
 
   canvas.addEventListener('click', e => {
+    if (document.querySelector('.panel:not([hidden])')) {
+      showPanel(null);
+      return;
+    }
+    invalidate();
     const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
+    const mx = (e.clientX - rect.left) * state.w / rect.width;
+    const my = (e.clientY - rect.top) * state.h / rect.height;
     const hit = findCanvasHit(mx, my);
     if (hit) {
       if (hit.type === 'wave_tick') {
@@ -7608,7 +7142,9 @@
         state.reverseRevealed = false;
         syncUI();
       }
+      return;
     }
+    togglePureMode();
   });
 
   function toggleGlobalPlayPause() {
@@ -7623,6 +7159,7 @@
       state.exPaused = !state.exPaused;
     } else if (step.mode === 'wave' || step.mode === 'summary') {
       if (!state.wavePlaying) {
+        if (step.summaryPhase === 'table' && !state.tableShowSecondHalf && state.waveProgress >= .5) state.waveProgress = 0;
         state.waveQuarterActive = null;
         state.waveTargetEnd = null;
         if ((step.wavePhase === 'draw' || step.wavePhase === 'upright' || step.mode === 'summary') && state.waveProgress >= 0.999) {
@@ -7893,16 +7430,27 @@
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
 
-    if (e.key === 'ArrowRight') {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      showPanel(null);
+      if (state.pureMode) togglePureMode();
+      return;
+    }
+    if (e.target.matches?.('input, select, textarea') || (e.key === ' ' && e.target.matches?.('button'))) return;
+    if (e.repeat && ['arrowright','arrowleft','pagedown','pageup','arrowdown','arrowup',' ','g','h','r'].includes(k)) {
       e.preventDefault();
-      goToStep(state.stepIndex + 1);
-    } else if (e.key === 'ArrowLeft') {
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') {
       e.preventDefault();
-      goToStep(state.stepIndex - 1);
-    } else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      navigate(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      navigate(-1);
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       stepIntraNext();
-    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       stepIntraPrev();
     } else if (e.key === ' ' || e.code === 'Space') {
@@ -7923,11 +7471,10 @@
     }
   });
 
-  // Default entry starts at Stage 2 (2-1), while Stage 0 and Stage 1 remain accessible on the stage bar
-  const initialIdx = STEPS.findIndex(s => s.stage === 2);
+  // The warm-up is available from the chapter menu.
+  const initialIdx = STEPS.findIndex(s => s.stage === 1);
   if (initialIdx >= 0) {
     state.stepIndex = initialIdx;
-    state.cam = { ...getEffectiveCam(STEPS[initialIdx]) };
     state.ferrisAlpha = STEPS[initialIdx].ferris ?? 0;
     state.trackY = getEffectiveTrackY(STEPS[initialIdx]);
   }
